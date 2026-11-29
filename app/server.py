@@ -17,10 +17,13 @@ from urllib.parse import parse_qs, unquote, urlparse
 
 from PIL import Image
 
+from draft import DraftError, generate_draft, read_text
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
 from export_editor_selection import export
 from make_editions import EDITIONS
+from video import ffmpeg
 
 APP = Path(__file__).resolve().parent
 OUT = ROOT / 'output'
@@ -31,6 +34,7 @@ MIME = {
     '.png': 'image/png',
     '.jpg': 'image/jpeg',
     '.jpeg': 'image/jpeg',
+    '.webp': 'image/webp',
     '.html': 'text/html; charset=utf-8',
     '.json': 'application/json; charset=utf-8',
     '.md': 'text/markdown; charset=utf-8',
@@ -89,28 +93,32 @@ def build_feed(payload, run_dir):
     if not name:
         raise ValueError('표시 이름을 입력해 주세요.')
     slides = payload.get('slides') or []
-    if len(slides) != 4:
-        raise ValueError('사진 4장이 필요합니다 (표지 + 사진 1~3).')
+    if not isinstance(slides, list) or not 1 <= len(slides) <= 9:
+        raise ValueError('표지 포함 1~9장을 선택해 주세요.')
     activity = ' '.join((payload.get('topic') or payload.get('activity') or '').split())
     if not activity:
         raise ValueError('이번 게시물 주제를 입력해 주세요.')
     photo_dir = run_dir / 'photos'
     photo_dir.mkdir(parents=True, exist_ok=True)
     for index, slide in enumerate(slides, 1):
-        if not slide.get('photo'):
-            raise ValueError(f'{index}번째 사진이 없습니다.')
-        save_photo(slide['photo'], photo_dir / f'photo-{index:02d}.jpg')
+        photo_path = photo_dir / f'photo-{index:02d}.jpg'
+        if index > 1 and slide.get('video'):
+            clip = photo_dir / f'video-{index:02d}.mp4'
+            clip.write_bytes(base64.b64decode(slide['video'].split(',',1)[-1],validate=True))
+            if not slide.get('photo'):
+                ffmpeg('-i', clip, '-frames:v', '1', '-vf', 'scale=1600:1600:force_original_aspect_ratio=decrease', photo_path)
+        elif not slide.get('photo'):
+            raise ValueError(f'{index}장에 사진을 넣어 주세요.')
+        if slide.get('photo'):
+            save_photo(slide['photo'], photo_path)
 
     activity_title = ' '.join(title_words(activity)) or '오늘의 기록'
     feed_slides = []
     captions = []
     warnings = []
-    any_example = False
     for index, slide in enumerate(slides):
         description = ' '.join((slide.get('description') or '').split())
         captions.append(description)
-        owned = bool(slide.get('owned'))
-        any_example = any_example or not owned
         user_body = ' '.join((slide.get('body') or '').split())
         body = '' if index == 0 else (user_body or description)
         if index > 0 and not body:
@@ -126,20 +134,22 @@ def build_feed(payload, run_dir):
                 title = '\n'.join(title.splitlines())
             else:
                 title = '\n'.join(clamp_line(line)[0] for line in two_lines(activity_title, '이야기').split('\n'))
-        else:
-            title = title or EYEBROWS[index]
+        label = EYEBROWS[0] if not index else (
+            EYEBROWS[3] if index == len(slides) - 1 and index > 1 else EYEBROWS[min(index, 2)])
+        if index:
+            title = title or label
         if len(title) > 60:
             raise ValueError(f'{index + 1}번째 제목을 60자 이내로 써 주세요.')
         entry = {
             'title': title,
-            'eyebrow': (slide.get('eyebrow') or (activity if index == 0 and len(activity) <= 18 else EYEBROWS[index]))[:40],
+            'eyebrow': (slide.get('eyebrow') or (activity if index == 0 and len(activity) <= 18 else label))[:40],
             'body': body[:180],
             'layout': 'fullbleed-photo',
             'image': f'photos/photo-{index + 1:02d}.jpg',
             'image_approved': True,
-            'image_kind': 'provided' if owned else 'stock',
-            'image_source': '사용자 제공' if owned else '예시 이미지',
-            'image_credit': '사용자 제공 사진' if owned else '예시 이미지',
+            'image_kind': 'provided',
+            'image_source': '사용자 제공',
+            'image_credit': '사용자 제공 사진',
         }
         if index == 0:
             for field in ('image_zoom', 'image_focus_x', 'image_focus_y'):
@@ -152,14 +162,11 @@ def build_feed(payload, run_dir):
                     entry[field] = value
             if slide.get('video') and payload.get('selection') in ('all','video'):
                 entry['video'] = f'photos/video-{index + 1:02d}.mp4'
-                (run_dir/entry['video']).write_bytes(base64.b64decode(slide['video'].split(',',1)[-1],validate=True))
         feed_slides.append(entry)
 
     head = ' '.join(part for part in [name, activity, '기록입니다.'] if part)
     paragraphs = [head] + [text for text in captions if text]
-    if any_example:
-        paragraphs.append('사진에는 실제 게시물 대상을 촬영하지 않은 예시 이미지가 포함되어 있습니다.')
-    caption = '\n\n'.join(paragraphs)
+    caption = read_text(payload.get('caption', ''), 900) or '\n\n'.join(paragraphs)
     hashtags = ['#' + re.sub(r'[^\w]','',value) for value in (name,activity) if re.search(r'\w',value)]
 
     feed = {
@@ -222,7 +229,7 @@ def handle_render(payload):
             {'poster': f'/files/runs/{run_id}/editions/{edition}/png/{stem}.png',
              'video': f'/files/runs/{run_id}/editions/{edition}/mp4/{stem}.mp4'
              if (run_dir/'editions'/edition/'mp4'/f'{stem}.mp4').is_file() else None}
-            for stem in (f'post-01-slide-{n:02d}' for n in range(1,5))
+            for stem in (f'post-01-slide-{n:02d}' for n in range(1,len(feed['posts'][0]['slides']) + 1))
         ],
     } for edition in (EDITIONS if selection == 'all' else [selection])]
     return {
@@ -317,9 +324,9 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
-    def read_json(self):
+    def read_json(self, max_bytes=180 * 1024**2):
         length = int(self.headers.get('Content-Length') or 0)
-        if not 0 < length <= 180 * 1024**2:
+        if not 0 < length <= max_bytes:
             self.close_connection = True
             raise ValueError('요청이 비어 있거나 업로드 용량이 너무 큽니다.')
         return json.loads(self.rfile.read(length).decode('utf-8'))
@@ -328,6 +335,8 @@ class Handler(BaseHTTPRequestHandler):
         path = unquote(urlparse(self.path).path)
         if path in ('/', '/index.html'):
             return self.send_file(APP / 'static' / 'index.html')
+        if path == '/marti-logo.webp':
+            return self.send_file(APP / 'static' / 'marti-logo.webp')
         if path == '/studio-style.css':
             return self.send_file(ROOT/'templates/style.css')
         if path.startswith('/files/'):
@@ -340,6 +349,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         try:
+            if path == '/api/draft':
+                if self.headers.get_content_type() != 'application/json':
+                    self.close_connection = True
+                    raise ValueError('JSON 형식으로 게시물 정보를 보내 주세요.')
+                draft = generate_draft(self.read_json(128 * 1024), EDITIONS)
+                return self.send_json({'ok': True, 'draft': draft})
             payload = self.read_json()
             if path == '/api/render':
                 return self.send_json(handle_render(payload))
@@ -349,6 +364,8 @@ class Handler(BaseHTTPRequestHandler):
                     payload['runId'] = query['run'][0]
                 return self.send_json(handle_export(payload))
             return self.send_error(404)
+        except DraftError as error:
+            return self.send_json({'ok': False, 'error': str(error)}, 502)
         except ValueError as error:
             return self.send_json({'ok': False, 'error': str(error)}, 400)
         except Exception as error:  # noqa: BLE001 - surface the reason to the page

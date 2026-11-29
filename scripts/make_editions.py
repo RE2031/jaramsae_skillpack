@@ -14,8 +14,8 @@ EDITIONS = {
 def make(source,out,style=None,export_url=None):
     source=Path(source).resolve();out=Path(out).resolve()
     data=json.loads(source.read_text(encoding='utf-8'))
-    if data.get('body_only',False) or data['style']!='bold-photo-editorial' or len(data['posts'])!=1 or len(data['posts'][0]['slides'])!=4:
-        raise ValueError('Expected one bold-photo-editorial post with four approved photo slides')
+    if data.get('body_only',False) or data['style']!='bold-photo-editorial' or len(data['posts'])!=1 or not 1 <= len(data['posts'][0]['slides']) <= 9:
+        raise ValueError('Expected one bold-photo-editorial post with 1–9 slides including the cover')
     variants = [style] if style else list(EDITIONS)
     if any(variant not in EDITIONS for variant in variants):
         raise ValueError('Unknown body style')

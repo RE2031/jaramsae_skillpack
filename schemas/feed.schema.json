@@ -214,7 +214,7 @@
               }
             },
             "minItems": 1,
-            "maxItems": 6
+            "maxItems": 9
           }
         }
       }
