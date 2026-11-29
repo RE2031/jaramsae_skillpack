@@ -3,89 +3,232 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>카드뉴스 스튜디오</title>
+<title>MARTI</title>
 <style>
-  :root{--bg:#F6F1E7;--ink:#22261F;--muted:#6F6A5E;--line:#DED5C4;--accent:#B4843C;--card:#FFFDF8}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:'Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;line-height:1.5}
-  header{max-width:1320px;margin:0 auto;padding:28px 32px 8px}
-  header h1{margin:0 0 6px;font-size:22px;letter-spacing:-.02em}
-  header p{margin:0;color:var(--muted);font-size:14px}
-  main{max-width:1320px;margin:0 auto;padding:16px 32px 72px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:start}
-  @media (max-width:1040px){main{grid-template-columns:1fr}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-  .card h2{margin:0 0 12px;font-size:15px;display:flex;gap:8px;align-items:baseline}
-  .card h2 span{font-size:12px;color:var(--muted);font-weight:400}
-  .row{display:grid;gap:14px;grid-template-columns:150px minmax(0,1fr)}
-  @media (max-width:560px){.row{grid-template-columns:1fr}}
-  .shot{position:relative;background:#EFEADF;border:1px dashed var(--line);border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;cursor:pointer}
-  .shot.cover{aspect-ratio:4/5}
-  .shot.body{aspect-ratio:1.41/1}
-  .shot img{width:100%;height:100%;object-fit:cover;display:block}
-  .field{margin-bottom:10px}
-  .lbl{display:block;font-size:12px;color:var(--muted);margin-bottom:4px}
-  input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;font-size:14px;background:#fff;color:inherit;resize:vertical}
-  textarea{min-height:54px}
-  .hint{font-size:11px;color:var(--muted);margin:4px 0 0}
-  .rowline{display:flex;gap:8px;align-items:flex-start;font-size:13px}
-  .rowline input{margin-top:3px}
-  button{font:inherit;border-radius:9px;border:1px solid transparent;padding:10px 16px;cursor:pointer;background:#fff}
-  button.primary{background:var(--ink);color:#fff;font-weight:600}
-  button.primary:disabled{opacity:.55;cursor:progress}
-  button.ghost{border-color:var(--line)}
-  #status{font-size:13px;color:var(--muted);min-height:20px;margin:10px 0 0}
-  #results{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  @media (max-width:700px){#results{grid-template-columns:1fr}}
-  .thumb{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:10px}
-  .thumb img{width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;background:#EFEADF}
-  .pick{display:flex;gap:8px;align-items:center;font-size:13px}
-  .bar{grid-column:1/-1}
-  .bar .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  .bar a{text-decoration:none;padding:10px 16px;border:1px solid var(--line);border-radius:9px;color:inherit;font-size:14px}
-  details{margin-top:12px;font-size:13px}
-  details pre{white-space:pre-wrap;font:inherit;margin:8px 0 0;color:var(--muted)}
+:root {
+  color-scheme: light;
+  --page: #f8eddc;
+  --surface: #fff8ed;
+  --input: #fffcf6;
+  --line: #ccaf95;
+  --text: #421c2c;
+  --muted: #694b49;
+  --quiet: #74534c;
+  --accent: #701f3f;
+  --accent-ink: #fff4e3;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--page); color: var(--text); font: 15px/1.55 "Malgun Gothic", system-ui, sans-serif; }
+button, input, textarea, select { font: inherit; }
+button, a { touch-action: manipulation; }
+a { color: var(--accent); }
+:where(button, a, input, textarea, select, summary):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.page-width { width: min(100%, 1240px); margin-inline: auto; padding-inline: clamp(15px, 4vw, 44px); }
+.topbar { border-bottom: 1px solid var(--line); background: #f5e5cf; }
+.topbar .page-width { display: flex; align-items: center; min-height: 68px; }
+.studio-mark { flex: 0 0 auto; display: block; line-height: 0; }
+.studio-mark img { display: block; width: clamp(96px, 14vw, 112px); height: auto; }
+main { padding-block: 20px 42px; }
+.workspace { min-height: calc(100svh - 131px); display: flex; flex-direction: column; gap: 14px; }
+.workspace-title { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.workspace-title h1 { margin: 0; font-size: 15px; letter-spacing: -.03em; }
+.step-nav { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.step-nav li { display: flex; align-items: center; gap: 6px; color: var(--quiet); font-size: 12px; }
+.step-nav li + li::before { content: ""; width: 9px; height: 1px; background: var(--line); }
+.step-nav .stage-name { padding: 3px 8px; border: 1px solid transparent; border-radius: 6px; white-space: nowrap; }
+.workspace:has(#post-step:not([hidden])) .stage-info,
+.workspace:has(#slots:not([hidden])) .stage-media,
+.workspace:has(#review:not([hidden])) .stage-review { background: #f1ddcd; color: var(--accent); border-color: #c28b91; }
+.canvas-stage {
+  flex: 1; min-height: 280px; display: grid; place-items: center; padding: 18px 15px 21px;
+  border: 1px solid var(--line); border-radius: 16px; background-color: #efdbc1;
+  background-image: radial-gradient(circle, #a7745145 1px, transparent 1px); background-size: 17px 17px;
+}
+.live-cards { width: min(100%, 440px); display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px, 2vw, 18px); }
+.live-cards:has(#body-preview-pane[hidden]) { max-width: 220px; }
+.live-cards h3 { margin: 0 0 7px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.preview { position: relative; width: 100%; aspect-ratio: 4/5; overflow: hidden; border-radius: 9px; background: var(--input); box-shadow: 0 0 0 1px #9c725b60, 0 9px 30px #61382330; }
+.preview iframe { position: absolute; width: 1080px; height: 1350px; transform-origin: top left; border: 0; }
+#preview-play { margin-top: 7px; font-size: 12px; }
+.composer { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: clamp(14px, 2vw, 23px); }
+.composer .card { margin: 0; padding: 0; border: 0; background: transparent; }
+.card { min-width: 0; margin-bottom: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+.card h2 { margin: 0 0 14px; font-size: clamp(17px, 3vw, 21px); letter-spacing: -.04em; }
+.card h2 span { margin-left: 8px; color: var(--quiet); font-size: 12px; font-weight: 400; }
+.settings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(145px, .74fr); gap: 12px; }
+.settings h2, .settings .draft-input { grid-column: 1/-1; }
+.settings h2 { margin: 0 0 1px; }
+.settings .draft-input { grid-row: 3; }
+.row { display: grid; grid-template-columns: minmax(105px, 145px) minmax(0, 1fr); gap: clamp(12px, 3vw, 22px); }
+.shot { display: grid; place-items: center; aspect-ratio: 4/5; overflow: hidden; background: var(--input); border: 1px dashed #a58069; border-radius: 10px; color: var(--muted); font-size: 12px; }
+.shot img, .shot video { display: block; width: 100%; height: 100%; min-height: 0; min-width: 0; object-fit: cover; }
+.shot video { object-fit: contain; background: #35232b; }
+.field { min-width: 0; margin: 0 0 10px; }
+.settings .field { margin: 0; }
+.lbl { display: block; color: var(--muted); font-size: 12px; font-weight: 700; margin-bottom: 5px; }
+input[type=text], textarea, select {
+  display: block; width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid var(--line);
+  border-radius: 8px; background: var(--input); color: var(--text);
+}
+textarea { min-height: 49px; resize: vertical; }
+::placeholder { color: var(--quiet); opacity: 1; }
+input[type=file] { max-width: 100%; font-size: 13px; color: var(--muted); }
+input::file-selector-button { margin-right: 8px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; background: #f3e4d1; color: var(--text); cursor: pointer; }
+.hint { font-size: 12px; color: var(--muted); margin: 7px 0; }
+button, .result-link {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; background: #f3e4d1;
+  color: var(--text); font-weight: 700; cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+button:not(:disabled):hover, .result-link:hover { background: #ebd4bc; border-color: #ab7e74; }
+button.primary, .result-link { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:not(:disabled):hover, .result-link:hover { background: #541530; border-color: #541530; }
+button:disabled { opacity: .56; cursor: default; }
+button[aria-pressed=true] { color: var(--accent); background: #f1dcd2; border-color: #b17182; }
+.style-choices, .card-choices, .render-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.style-choices button { text-align: left; font-size: 13px; }
+.card-choices button { padding: 4px 8px; font-size: 12px; }
+.extra-fields { margin: 8px 0; color: var(--muted); }
+.extra-fields summary { cursor: pointer; font-size: 13px; margin-bottom: 8px; }
+#review .caption-field { margin-top: 14px; }
+.render-actions { align-items: center; padding-top: 13px; border-top: 1px solid var(--line); margin-top: 14px; }
+.wizard-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+#next { margin-left: auto; }
+.step-progress, #status { color: var(--muted); font-size: 13px; margin: 7px 0 0; }
+#status:empty, #draft-status:empty { display: none; }
+.results { margin-top: 24px; scroll-margin-top: 12px; }
+#results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+#results .card { margin: 0; }
+.result-link { display: inline-block; margin-top: 12px; text-decoration: none; font-size: 13px; }
+.thumb { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.thumb img, .thumb video { display: block; width: 100%; aspect-ratio: 4/5; object-fit: cover; border-radius: 6px; background: var(--input); }
+.thumb:has(video) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.bar { grid-column: 1/-1; }
+.bar pre { white-space: pre-wrap; font: inherit; margin-bottom: 0; }
+@media (max-width: 650px) {
+  .workspace-title { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .canvas-stage { min-height: 0; padding: 12px 12px 14px; }
+  .live-cards { max-width: 340px; }
+  .live-cards:has(#body-preview-pane[hidden]) { max-width: 160px; }
+  .settings { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .settings .draft-input { grid-row: auto; }
+  .settings .count-field { grid-column: 1/-1; }
+  #results { grid-template-columns: 1fr; }
+}
+@media (max-width: 430px) {
+  .topbar .page-width { min-height: 56px; }
+  main { padding-block-start: 14px; }
+  .row, .settings { grid-template-columns: 1fr; }
+  .row > :first-child { width: min(100%, 145px); }
+}
+@media (prefers-reduced-motion: reduce) { button, .result-link { transition: none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>인스타그램 카드뉴스 스튜디오</h1>
-  <p><strong id="inst">기관</strong> · 사진 네 장과 한 줄 설명만 넣으면 시안 4개(16장)가 나옵니다.</p>
-</header>
-<main>
-  <section>
-    <div class="card">
-      <div class="field">
-        <label class="lbl" for="activity">오늘의 활동</label>
-        <input id="activity" type="text" placeholder="블록 놀이 · 만 5세반">
-      </div>
-      <p class="hint">기관명은 저장된 프로필에서 가져옵니다. 제목을 비우면 설명으로 두 줄을 만들고, 본문을 비우면 설명이 본문이 됩니다.</p>
+<header class="topbar"><div class="page-width">
+  <a class="studio-mark" href="/" aria-label="MARTI 홈 · 새 게시물"><img src="/marti-logo.webp" width="640" height="270" alt="MARTI"></a>
+</div></header>
+<main class="page-width">
+  <p class="card" id="local-file-notice" hidden>이 탭에서는 제작 서버에 연결할 수 없습니다. <a href="http://127.0.0.1:8772/" target="_blank" rel="noopener">스튜디오를 새 탭에서 열기</a></p>
+  <div class="workspace">
+    <div class="workspace-title">
+      <h1 id="canvas-title">작업 캔버스</h1>
+      <ol class="step-nav" aria-label="제작 순서">
+        <li><span class="stage-name stage-info">게시물 정보</span></li>
+        <li><span class="stage-name stage-media">장별 입력</span></li>
+        <li><span class="stage-name stage-review">스타일 선택</span></li>
+      </ol>
     </div>
-    <div id="slots"></div>
-    <button id="render" class="primary">4시안 만들기</button>
-    <p id="status"></p>
+    <section class="canvas-stage" aria-labelledby="canvas-title">
+      <div class="live-cards">
+        <div><h3>공통 Signature 표지</h3><div class="preview" id="cover-preview"></div></div>
+        <div id="body-preview-pane"><h3>본문</h3><div class="preview" id="body-preview"></div><button id="preview-play" type="button" hidden>재생 / 일시정지</button></div>
+      </div>
+    </section>
+    <div class="composer">
+  <p id="step-progress" class="step-progress" aria-live="polite"></p>
+  <section id="post-step" class="editor-column" aria-label="게시물 정보">
+    <div class="card settings">
+      <h2>게시물 정보</h2>
+      <div class="field"><label class="lbl" for="displayName">표시 이름</label><input id="displayName" type="text" maxlength="100" placeholder="계정 또는 브랜드 이름"></div>
+      <div class="field"><label class="lbl" for="activity">이번 게시물 주제</label><input id="activity" type="text" maxlength="200" placeholder="동네 독립서점 인터뷰"></div>
+      <div class="field draft-input"><label class="lbl" for="draft-notes">초안에 반영할 메모 (선택)</label><textarea id="draft-notes" rows="3" maxlength="3000" placeholder="게시물에 꼭 들어갈 사실이나 원하는 말투"></textarea></div>
+      <div class="field count-field"><label class="lbl" for="card-count">총 몇 장을 만들까요? (표지 포함)</label><select id="card-count" aria-label="표지 포함 장수">
+        <option value="1">1장</option><option value="2">2장</option><option value="3">3장</option><option value="4" selected>4장</option>
+        <option value="5">5장</option><option value="6">6장</option><option value="7">7장</option><option value="8">8장</option><option value="9">9장</option>
+      </select></div>
+    </div>
   </section>
-  <section id="results" hidden></section>
+  <section id="slots" class="editor-column" aria-label="카드 자료" hidden></section>
+  <section id="review" class="preview-column" aria-label="레이아웃 미리보기" hidden>
+    <div class="card">
+      <h2>어떤 식으로 만들까요?</h2>
+      <div class="style-choices" id="styles" aria-label="본문 스타일"></div>
+      <p class="hint" id="preview-card-label">미리 볼 카드</p>
+      <div class="card-choices" id="preview-cards" aria-label="미리 보기 카드"></div>
+      <p class="hint" id="style-help"></p>
+      <div class="field" data-style="overlay" hidden><label class="lbl" for="logo">본문 로고 (선택)</label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><p class="hint">로고가 비어 있으면 표시 이름을 사용합니다.</p></div>
+      <div data-style="interview" hidden>
+        <div class="field"><label class="lbl" for="issue">발행호 (선택)</label><input id="issue" type="text" maxlength="30" placeholder="VOL. 01"></div>
+        <div class="field"><label class="lbl" for="transcript">인터뷰 원문</label><textarea id="transcript" maxlength="20000"></textarea><p class="hint">인용문 칸에는 원문의 연속된 문장을 그대로 붙여 넣으세요.</p></div>
+      </div>
+    </div>
+    <div class="card field caption-field"><label class="lbl" for="caption">게시물 캡션 (선택)</label><textarea id="caption" rows="3" maxlength="900" placeholder="비워 두면 초안에서 작성합니다."></textarea></div>
+    <div class="render-actions">
+      <button id="draft" class="primary" type="button">AI 초안 만들기</button>
+      <button id="render" type="button">입력한 문구로 만들기</button>
+      <button id="compare" type="button">4종 비교하기</button>
+    </div>
+    <p id="draft-status" class="hint" role="status"></p>
+  </section>
+  <p id="status" role="status"></p>
+  <nav class="wizard-nav" aria-label="제작 단계">
+    <button id="previous" type="button" hidden>이전</button>
+    <button id="next" class="primary" type="button">다음 장</button>
+  </nav>
+    </div>
+  </div>
+  <section class="results" id="results" aria-label="제작한 카드" hidden></section>
 </main>
 <script>
-const SLOT_LABEL = ['표지 사진', '사진 1', '사진 2', '사진 3'];
-const state = { photos: [null, null, null, null] };
-const val = id => document.getElementById(id).value.trim();
-
-function setStatus(text) { document.getElementById('status').textContent = text; }
+const SLOT_LABEL = ['표지', ...Array.from({length:8}, (_, i) => '본문 ' + (i + 1))];
+const styles = {
+  playful: ['A · 아기자기 편집형', '사진 전체 위에 흰 사각 문구 두 개를 얹습니다. 첫 문구가 질문이나 반응을 던지고, 두 번째 문구가 받아칩니다.'],
+  overlay: ['B · 사진 오버레이형', '본문은 사진을 꽉 채우고 같은 상단 위치에 로고나 표시 이름을 넣습니다.'],
+  video: ['C · 영상 매거진형', '영상 한 장을 앞뒤 정지 카드 사이에 배치하면 맥락과 결론을 읽기 쉽습니다. 영상이 비어 있으면 사진을 사용합니다.'],
+  interview: ['D · 인터뷰 지면형', '인물과 맥락 소개 → 원문에서 가져온 답변 → 후속 질문 또는 마무리'],
+};
+const state = {photos: Array(9).fill(null), videoUrls: Array(9).fill(''), style: 'overlay', logo: '', preview: 1, step: -1, count: 4, busy: false};
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const openedAsFile = location.protocol === 'file:';
+const localFileMessage = '위의 링크에서 스튜디오를 열어 주세요. 현재 탭의 입력은 남아 있습니다.';
+$('local-file-notice').hidden = !openedAsFile;
+const readFile = file => file ? new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = reject;
+  reader.readAsDataURL(file);
+}) : Promise.resolve('');
+function setStatus(text) { $('status').textContent = text; }
 function escapeHtml(text) {
-  return String(text).replace(/[&<>]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[ch]));
+  return String(text).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
-
-fetch('/api/profile').then(r => r.json()).then(data => {
-  document.getElementById('inst').textContent = data.profile.institution || '기관명 미설정';
-}).catch(() => {});
-
 const slots = document.getElementById('slots');
+for (let i=1;i<SLOT_LABEL.length;i+=1) {
+  const button=document.createElement('button');
+  button.textContent='본문 '+i;
+  button.dataset.card=i;
+  button.onclick=()=>{state.preview=i;showPreview();};
+  $('preview-cards').append(button);
+}
 SLOT_LABEL.forEach((label, i) => {
   const card = document.createElement('div');
   card.className = 'card';
+  card.dataset.slide = i;
+  card.hidden = true;
   card.innerHTML = `
-    <h2>${label}<span>${i === 0 ? '표지 · 4:5' : '본문 · 사진 위'}</span></h2>
+    <h2>${label}<span>${i === 0 ? '표지 · 4:5' : '사진·영상과 메모'}</span></h2>
     <div class="row">
       <div>
         <div class="shot ${i === 0 ? 'cover' : 'body'}" id="shot-${i}"><span>사진 넣는 곳</span></div>
@@ -94,32 +237,55 @@ SLOT_LABEL.forEach((label, i) => {
       </div>
       <div>
         <div class="field">
-          <label class="lbl" for="desc-${i}">사진 설명</label>
-          <textarea id="desc-${i}" placeholder="${i === 0 ? '아이들이 블록 탑을 쌓고 있는 장면' : '무엇을 만들었고 어떻게 놀이했는지 한 줄로'}"></textarea>
+          <label class="lbl" for="desc-${i}">이 장에 담을 내용</label>
+          <textarea id="desc-${i}" maxlength="500" placeholder="${i === 0 ? '표지 사진에 담긴 장면' : '짧게 한 줄이면 충분해요'}"></textarea>
         </div>
+        <details class="extra-fields"><summary>제목·본문 직접 입력 (선택)</summary>
         <div class="field">
-          <label class="lbl" for="title-${i}">제목 (두 줄, 비우면 설명에서 자동)</label>
-          <textarea id="title-${i}" rows="2" placeholder="${i === 0 ? '블록으로 만든\n우리들의 마을' : ''}"></textarea>
-          <p class="hint">제목을 비우면 설명이 제목과 본문에 같이 들어갑니다. 직접 적으면 겹치지 않습니다.</p>
+          <label class="lbl" for="title-${i}">${i === 0 ? '표지 제목 (두 줄)' : '본문 제목'}</label>
+          <textarea id="title-${i}" rows="2" placeholder="${i === 0 ? '우리 동네\n책방 이야기' : ''}"></textarea>
+
         </div>
-        ${i === 0 ? '' : `
-        <div class="field">
-          <label class="lbl" for="body-${i}">본문 (2~3문장, 비우면 설명 사용)</label>
-          <textarea id="body-${i}" rows="2"></textarea>
-        </div>`}
-        <div class="rowline">
-          <input type="checkbox" id="owned-${i}">
-          <label for="owned-${i}">직접 촬영했고 보호자 동의를 확인했어요</label>
-        </div>
-        <p class="hint">체크하지 않으면 캡션과 출처 표기에 예시 이미지로 표시됩니다.</p>
+        ${i === 0 ? `<div class="field"><label class="lbl" for="eyebrow-0">표지 도입 문구</label><input id="eyebrow-0" type="text" maxlength="18"></div>` : `
+        <div class="field"><label class="lbl" for="body-${i}">본문 (비우면 사진 설명 사용)</label><textarea id="body-${i}" maxlength="180"></textarea></div>
+        <div class="field"><label class="lbl" for="aside-${i}">첫 문구에 붙일 한마디 (선택)</label><input id="aside-${i}" type="text" maxlength="48"></div>
+        <div class="field"><label class="lbl" for="subtitle-${i}">영상 자막</label><textarea id="subtitle-${i}" maxlength="100"></textarea></div>
+        <div class="field"><label class="lbl" for="question-${i}">질문 (선택)</label><input id="question-${i}" type="text" maxlength="100"><label class="lbl" for="quote-${i}">직접 인용 (선택)</label><textarea id="quote-${i}" maxlength="110"></textarea></div>`}
+        </details>
+        ${i ? `<div class="field"><label class="lbl" for="video-${i}">영상 (선택, 최대 30초 사용)</label><input id="video-${i}" type="file" accept="video/*"><button id="clear-video-${i}" type="button" hidden>영상 빼기</button></div>` : ''}
       </div>
     </div>`;
   slots.appendChild(card);
 
   const file = document.getElementById(`file-${i}`);
   document.getElementById(`pick-${i}`).onclick = () => file.click();
-  document.getElementById(`shot-${i}`).onclick = () => file.click();
   file.onchange = () => { if (file.files[0]) loadPhoto(file.files[0], i); };
+  if (i) {
+    const video = $(`video-${i}`);
+    const clear = $(`clear-video-${i}`);
+    video.onchange = () => {
+      if (state.videoUrls[i]) URL.revokeObjectURL(state.videoUrls[i]);
+      state.videoUrls[i] = video.files[0] ? URL.createObjectURL(video.files[0]) : '';
+      clear.hidden = !state.videoUrls[i];
+      const shot = $(`shot-${i}`);
+      if (state.videoUrls[i]) {
+        const player = document.createElement('video');
+        player.src = state.videoUrls[i];
+        player.controls = true;
+        player.muted = true;
+        player.preload = 'metadata';
+        shot.replaceChildren(player);
+      } else if (state.photos[i]) {
+        const image = new Image();
+        image.src = state.photos[i];
+        shot.replaceChildren(image);
+      } else {
+        shot.textContent = '사진 넣는 곳';
+      }
+      showPreview();
+    };
+    clear.onclick = () => { video.value = ''; video.onchange(); };
+  }
 });
 
 function loadPhoto(file, i) {
@@ -139,89 +305,319 @@ function loadPhoto(file, i) {
     const preview = new Image();
     preview.src = data;
     shot.appendChild(preview);
+    if (state.videoUrls[i]) $(`video-${i}`).onchange();
     URL.revokeObjectURL(url);
+    showPreview();
     setStatus(`${SLOT_LABEL[i]} 준비됨 (${canvas.width}×${canvas.height})`);
   };
   image.onerror = () => { URL.revokeObjectURL(url); setStatus('사진을 읽지 못했습니다: ' + file.name); };
   image.src = url;
 }
 
-document.getElementById('render').onclick = async () => {
-  const slides = [];
-  for (let i = 0; i < 4; i += 1) {
-    if (!state.photos[i]) { setStatus(`${SLOT_LABEL[i]}를 넣어 주세요.`); return; }
-    slides.push({
-      photo: state.photos[i],
-      description: val(`desc-${i}`),
-      title: document.getElementById(`title-${i}`).value,
-      body: i === 0 ? '' : val(`body-${i}`),
-      owned: document.getElementById(`owned-${i}`).checked,
-    });
+for (const [id,[name]] of Object.entries(styles)) {
+  const button = document.createElement('button');
+  button.className = 'ghost';
+  button.textContent = name;
+  button.dataset.variant = id;
+  button.onclick = () => selectStyle(id);
+  $('styles').append(button);
+}
+function selectStyle(id) {
+  state.style = id;
+  updateActions();
+  for (const button of $('styles').children) button.setAttribute('aria-pressed', button.dataset.variant === id);
+  document.querySelectorAll('[data-style]').forEach(field => field.hidden = field.dataset.style !== id);
+  for (let i=1;i<SLOT_LABEL.length;i+=1) {
+    document.querySelector(`label[for="title-${i}"]`).textContent = id==='playful' ? '첫 문구 (굵은 글씨)' : '본문 제목';
+    document.querySelector(`label[for="body-${i}"]`).textContent = id==='playful' ? '두 번째 문구' : '본문 (비우면 사진 설명 사용)';
   }
-  const button = document.getElementById('render');
-  button.disabled = true;
-  setStatus('렌더 중입니다… 1~2분 걸립니다.');
-  try {
-    const response = await fetch('/api/render', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ activity: val('activity'), slides }),
-    });
-    const data = await response.json();
-    if (!data.ok) throw new Error(data.error || '렌더 실패');
-    showResults(data);
-    const notes = (data.warnings || []).join(' ');
-    setStatus('완료 — 오른쪽에서 시안을 고르세요.' + (notes ? ' (' + notes + ')' : ''));
-  } catch (error) {
-    setStatus('실패: ' + error.message);
-  } finally {
-    button.disabled = false;
+  showPreview();
+}
+for (const id of ['cover-preview','body-preview']) {
+  const box = $(id);
+  const frame = document.createElement('iframe');
+  frame.title = id === 'cover-preview' ? '공통 표지' : '본문 스타일 예시';
+  frame.setAttribute('sandbox','allow-same-origin');
+  box.append(frame);
+  new ResizeObserver(() => frame.style.transform = `scale(${box.clientWidth / 1080})`).observe(box);
+}
+function showPreview() {
+  const esc = escapeHtml;
+  const brand = esc(val('displayName') || '표시 이름');
+  const rawTitle = val('title-0').split(/\n/);
+  const topicWords = val('activity').split(/\s+/).filter(word => word && !['·','|','/','-'].includes(word));
+  const mid = Math.max(1, Math.floor(topicWords.length / 2));
+  const fit = line => {
+    if (line.length <= 11) return line;
+    const cut = line.slice(0, 11);
+    return (cut.includes(' ') ? cut.slice(0, cut.lastIndexOf(' ')).trim() : '') || cut;
+  };
+  const derived = topicWords.length ? [topicWords.slice(0,mid).join(' '),topicWords.slice(mid).join(' ') || '이야기'].map(fit) : ['우리 동네','책방 이야기'];
+  const lines = rawTitle.length === 2 ? rawTitle : derived;
+  const photo = i => state.photos[i] ? `<img src="${state.photos[i]}" alt=""${i === 0 ? ' style="object-position:50% 50%;transform:scale(1.15)"' : ''}>` : '';
+  const credit = '출처 | 사용자 제공';
+  const wrapper = html => '<!doctype html><html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="/studio-style.css"><body>'+html+'</body></html>';
+  const colors = 'style="--primary:#2e332b;--bg:#f6f1e7;--accent:#b4843c"';
+  const cover = wrapper(`<article class="slide preset-bold-photo-editorial signature-cover" ${colors}><div class="art" style="background:#444a43">${photo(0)}</div><div class="cover-brand">${brand}</div><div class="cover-copy"><div class="cover-eyebrow">${esc(val('eyebrow-0') || (val('activity').length <= 18 && val('activity')) || '매거진')}</div><h1><span>${esc(lines[0])}</span><span>${esc(lines[1])}</span></h1></div><div class="cover-credit">${credit}</div></article>`);
+  const coverFrame = $('cover-preview').firstChild;
+  if (coverFrame.srcdoc !== cover) coverFrame.srcdoc = cover;
+  const style = state.style;
+  if (state.count === 1) return;
+  const i = state.preview;
+  for(const button of $('preview-cards').children) button.setAttribute('aria-pressed',Number(button.dataset.card)===i);
+  const clip = state.videoUrls[i];
+  $('preview-play').hidden = style !== 'video' || !clip;
+  const videoPreview = style==='video' && clip ? `<video class="preview-clip" controls muted playsinline preload="metadata" src="${esc(clip)}" style="display:block"></video>` : '';
+  const art = `<div class="art">${photo(i)}${videoPreview}</div>`;
+  const label = i===1 ? '이야기의 시작' : i===state.count-1 ? '이야기를 마치며' : '이야기 속 한 장면';
+  const headline = esc(val(`title-${i}`) || (val(`desc-${i}`) ? label : '책방이 고른 한 문장'));
+  const body = esc(val(`body-${i}`) || val(`desc-${i}`) || '이 동네에서 읽는 즐거움을 나누는 법을 물었습니다.');
+  const topic = '<div class="category">'+label+'</div>';
+  const copy = extra => `<div class="mag-copy">${topic}<h1>${headline}</h1><p>${body}</p>${extra || ''}</div>`;
+  let content;
+  if (style === 'playful') {
+    const aside=val(`aside-${i}`) || (!state.photos[i] && i===2 ? '그게 뭔데…' : '');
+    content=`${art}<div class="mag-copy"><h1 class="dialogue-opening"><strong class="dialogue-title">${headline}</strong><em class="photo-aside">${esc(aside)}</em></h1><p class="dialogue-reply">${body}</p></div>`;
   }
+  if (style === 'overlay') content = art + '<div class="media-shade"></div><div class="overlay-brand">'+(state.logo ? `<img src="${esc(state.logo)}" alt="">` : `<span>${brand}</span>`)+'</div>' + copy();
+  if (style === 'video') content = copy() + art + ((!state.photos[i] && i===2) || $(`video-${i}`).files.length ? '<div class="video-subtitle">'+esc(val(`subtitle-${i}`) || val(`title-${i}`) || '영상이 담을 한 문장')+'</div>' : '');
+  const sample = !state.photos[i] && i===2;
+  const hasQuote = style === 'interview' && (val(`quote-${i}`) || sample);
+  if (style === 'interview') {
+    const question=val(`question-${i}`) || (sample ? '책방을 연 이유는 무엇인가요?' : '');
+    const quote=val(`quote-${i}`) || (sample ? '함께 읽을 자리를 만들고 싶었어요.' : '');
+    const qa=(question ? '<div class="interview-question"><b>Q.</b> '+esc(question)+'</div>' : '')
+      +(quote ? '<blockquote><b>A.</b> '+esc(quote)+'</blockquote>' : '');
+    content='<div class="issue">'+esc(val('issue') || 'VOL. 01')+'</div><div class="section-label">INTERVIEW</div>'+art
+      +`<div class="mag-copy">${qa}${topic}<h1>${headline}</h1><p>${body}</p></div>`;
+  }
+  const frame = $('body-preview').firstChild;
+  const pageFooter = style === 'playful' ? '' : `<footer><span>0${i+1} / ${String(state.count).padStart(2,'0')}</span><span>${credit}</span></footer>`;
+  const preview = wrapper(`<article class="slide magazine-card magazine-${style}${hasQuote ? ' has-quote' : ''}" ${colors}>${content}${pageFooter}</article>`);
+  if (frame.srcdoc !== preview) frame.srcdoc = preview;
+}
+$('logo').onchange = async () => {
+  const file = $('logo').files[0];
+  if (file && (file.size > 5 * 1024 ** 2 || !['image/png','image/jpeg','image/webp'].includes(file.type))) {
+    $('logo').value = '';
+    state.logo = '';
+    showPreview();
+    setStatus('로고는 5MB 이하 JPG, PNG 또는 WebP 파일을 사용해 주세요.');
+    return;
+  }
+  state.logo = await readFile(file);
+  showPreview();
 };
+let previewTimer;
+document.querySelector('main').addEventListener('input', () => {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(showPreview, 100);
+});
+function hasVideo() {
+  return state.videoUrls.slice(1, state.count).some(Boolean);
+}
+
+function updateActions() {
+  const requiresVideo = hasVideo() && state.style !== 'video';
+  $('draft').disabled = state.busy || requiresVideo;
+  $('render').disabled = state.busy || requiresVideo;
+  $('compare').disabled = state.busy || state.count === 1;
+  $('previous').disabled = state.busy;
+  $('next').disabled = state.busy;
+  for (const button of $('styles').children) button.disabled = state.busy;
+  $('style-help').textContent = requiresVideo
+    ? '영상 재생과 MP4 출력을 위해 C를 선택해 주세요. 4종 비교에서는 C에 영상이 들어갑니다.'
+    : styles[state.style][1];
+}
+
+function showStep() {
+  $('post-step').hidden = state.step !== -1;
+  $('slots').hidden = state.step < 0 || state.step >= state.count;
+  $('review').hidden = state.step !== state.count;
+  for (const card of slots.children) card.hidden = Number(card.dataset.slide) !== state.step;
+  $('previous').hidden = state.step === -1;
+  $('next').hidden = state.step === state.count;
+  $('next').textContent = state.step === state.count-1 ? '스타일 미리보기' : '다음 장';
+  $('step-progress').hidden = state.step < 0;
+  $('step-progress').textContent = state.step < 0 ? '' : state.step === state.count
+    ? `스타일 선택 · 총 ${state.count}장` : `${state.step+1} / ${state.count}장 · ${SLOT_LABEL[state.step]}`;
+  const single = state.count === 1;
+  for (const id of ['body-preview-pane','styles','preview-card-label','preview-cards','style-help']) $(id).hidden = single;
+  for (const field of $('review').querySelectorAll('[data-style]')) {
+    field.hidden = single || field.dataset.style !== state.style;
+  }
+  $('cover-preview').parentElement.parentElement.style.gridTemplateColumns = single ? 'minmax(0, 1fr)' : '';
+  for (const button of $('preview-cards').children) button.hidden = Number(button.dataset.card) >= state.count;
+  if (state.step > 0 && state.step < state.count) state.preview = state.step;
+  state.preview = Math.min(state.preview, Math.max(1,state.count-1));
+  $('results').hidden = true;
+  setStatus('');
+  updateActions();
+  showPreview();
+}
+
+$('card-count').onchange = () => { state.count = Number(val('card-count')); showStep(); };
+$('preview-play').onclick = () => {
+  const clip = $('body-preview').firstChild.contentDocument?.querySelector('video');
+  if (!clip) return;
+  if (!clip.paused) { clip.pause(); return; }
+  clip.play().catch(() => setStatus('브라우저에서 이 영상을 미리 재생할 수 없습니다.'));
+};
+$('previous').onclick = () => { state.step -= 1; showStep(); window.scrollTo(0,0); };
+$('next').onclick = () => {
+  if (state.step < 0 && (!val('displayName') || !val('activity'))) {
+    setStatus('표시 이름과 이번 게시물 주제를 입력해 주세요.');
+    $(val('displayName') ? 'activity' : 'displayName').focus();
+    return;
+  }
+  const i = state.step;
+  if (i >= 0 && !state.photos[i] && !state.videoUrls[i]) {
+    setStatus(i === 0 ? '표지 사진을 넣어 주세요.' : '사진이나 영상을 넣어 주세요.');
+    return;
+  }
+  if (i >= 0 && !val(`desc-${i}`) && !val(`title-${i}`) && !(i && val(`body-${i}`))) {
+    setStatus('이 장에 담을 내용을 짧게 입력해 주세요.');
+    $(`desc-${i}`).focus();
+    return;
+  }
+  state.step += 1;
+  if (state.step === state.count && hasVideo()) selectStyle('video');
+  showStep();
+  window.scrollTo(0,0);
+};
+selectStyle(state.style);
+showStep();
+$('render').onclick = () => render(state.style);
+$('compare').onclick = () => render('all');
+$('draft').onclick = createDraft;
+
+function draftInput() {
+  return {
+    displayName: val('displayName'), topic: val('activity'), style: state.style,
+    notes: val('draft-notes'), descriptions: SLOT_LABEL.slice(0,state.count).map((_, i) => val(`desc-${i}`) || [val(`title-${i}`), i ? val(`body-${i}`) : ''].filter(Boolean).join(' ')),
+    transcript: state.style === 'interview' ? val('transcript') : '',
+  };
+}
+
+async function postStudio(path, body, failureMessage) {
+  const response = await fetch(path, {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body,
+  }).catch(() => {
+    throw new Error('스튜디오 서버에 연결할 수 없습니다. 이 탭을 유지한 상태에서 서버가 실행 중인지 확인해 주세요.');
+  });
+  if (response.status === 404) {
+    throw new Error('이 기능을 지원하는 최신 스튜디오 서버가 실행 중인지 확인해 주세요.');
+  }
+  if (!response.headers.get('Content-Type')?.includes('application/json')) throw new Error(failureMessage);
+  const data = await response.json();
+  if (!response.ok || !data.ok) throw new Error(data.error || failureMessage);
+  return data;
+}
+
+async function createDraft() {
+  const status = $('draft-status');
+  if (openedAsFile) { status.textContent = localFileMessage; return; }
+  const input = draftInput();
+  if (!input.displayName || !input.topic) {
+    status.textContent = '표시 이름과 이번 게시물 주제를 입력해 주세요.';
+    $(input.displayName ? 'activity' : 'displayName').focus();
+    return;
+  }
+  const copyFields = ['title-0', 'eyebrow-0', 'caption'];
+  for (let i = 1; i < state.count; i += 1) copyFields.push(`title-${i}`, `body-${i}`);
+  if (input.style === 'interview') {
+    for (let i = 1; i < state.count; i += 1) copyFields.push(`question-${i}`, `quote-${i}`);
+  }
+  if (copyFields.every(id => val(id))) {
+    await render(state.style);
+    return;
+  }
+  const source = JSON.stringify(input);
+  state.busy = true;
+  updateActions();
+  status.textContent = '초안을 작성하고 있습니다…';
+  try {
+    const data = await postStudio('/api/draft', source, '스튜디오 서버에서 초안 응답을 받지 못했습니다.');
+    if (source !== JSON.stringify(draftInput())) {
+      status.textContent = '작성 중 자료가 바뀌었습니다. 현재 자료로 다시 만들어 주세요.';
+      return;
+    }
+    const draft = data.draft;
+    const fields = {'title-0': draft.cover_lines.join('\n'), 'eyebrow-0': draft.eyebrow, caption: draft.caption};
+    draft.cards.forEach((card, index) => {
+      const i = index + 1;
+      fields[`title-${i}`] = card.title;
+      fields[`body-${i}`] = card.body;
+      if (input.style === 'interview') {
+        fields[`question-${i}`] = card.question;
+        fields[`quote-${i}`] = card.quote;
+      }
+    });
+    const emptyFields = Object.entries(fields).filter(([id, value]) => value && !val(id));
+    emptyFields.forEach(([id, value]) => { $(id).value = value; });
+    showPreview();
+    status.textContent = emptyFields.length
+      ? '빈 원고 칸에 초안을 넣었습니다. 문구를 확인하고 필요한 내용을 수정해 주세요.'
+      : '입력한 원고로 제작합니다.';
+    await render(input.style);
+  } catch (error) {
+    status.textContent = error.message || '초안 생성 중 오류가 발생했습니다.';
+  } finally {
+    state.busy = false;
+    updateActions();
+  }
+}
+
+async function render(selection) {
+  if (openedAsFile) { setStatus(localFileMessage); return; }
+  if (!val('displayName') || !val('activity')) { setStatus('표시 이름과 이번 게시물 주제를 입력해 주세요.'); return; }
+  const wasBusy = state.busy;
+  state.busy = true;
+  updateActions();
+  setStatus('카드를 만들고 있습니다…');
+  try {
+    const activePhotos = state.photos.slice(0,state.count);
+    const videos = activePhotos.map((_,i) => i && ['video','all'].includes(selection) ? $(`video-${i}`).files[0] : null);
+    if (videos.reduce((sum,file) => sum + (file?.size || 0),0) > 100 * 1024 ** 2) throw new Error('영상 파일은 합계 100MB 이하로 줄여 주세요.');
+    const slides = await Promise.all(activePhotos.map(async (photo,i) => {
+      if (!photo && !videos[i]) throw new Error(`${SLOT_LABEL[i]}에 넣을 사진이나 영상을 확인해 주세요.`);
+      const common = { photo, description:val(`desc-${i}`) || (i ? val(`body-${i}`) || val(`title-${i}`) : ''), title:val(`title-${i}`) };
+      return i === 0 ? {...common,eyebrow:val('eyebrow-0')} : {
+        ...common, body:val(`body-${i}`), aside:val(`aside-${i}`),
+        video:await readFile(videos[i]), subtitle:val(`subtitle-${i}`),
+        question:val(`question-${i}`), quote:val(`quote-${i}`),
+      };
+    }));
+    const data = await postStudio('/api/render', JSON.stringify({
+      displayName:val('displayName'),topic:val('activity'),slides,selection,
+      logo:state.logo,issue:val('issue'),interview_source:val('transcript'),caption:val('caption'),
+    }), '스튜디오 서버에서 제작 응답을 받지 못했습니다.');
+    showResults(data);
+    $('results').scrollIntoView({block:'start'});
+    setStatus('완료 · 결과에서 시안을 열고 편집할 수 있습니다. ' + data.warnings.join(' '));
+  } catch (error) { setStatus(error.message || '제작 중 오류가 발생했습니다.'); }
+  finally { state.busy = wasBusy; updateActions(); }
+}
 
 function showResults(data) {
   const box = document.getElementById('results');
   box.hidden = false;
   box.innerHTML = '';
-  data.editions.forEach((edition, index) => {
+  data.editions.forEach(edition => {
     const column = document.createElement('div');
     column.className = 'card';
     column.innerHTML = `
       <h2>${edition.name}</h2>
-      <div class="thumb">${edition.slides.map(src => `<img src="${src}" alt="${edition.name} 미리보기">`).join('')}</div>
-      <div class="pick">
-        <input type="radio" name="edition" value="${edition.id}" id="ed-${edition.id}" ${index === 0 ? 'checked' : ''}>
-        <label for="ed-${edition.id}">${edition.name} 선택</label>
-      </div>`;
+      <div class="thumb">${edition.slides.map(({poster,video},i) => video
+        ? `<video src="${video}" poster="${poster}" controls muted playsinline preload="metadata" aria-label="${i+1}장 영상"></video>`
+        : `<img src="${poster}" alt="${edition.name} ${i+1}장">`).join('')}</div>
+      <a class="result-link" href="${data.editor}#${edition.id}" target="_blank" rel="noopener">${edition.name} 편집·저장</a>`;
     box.appendChild(column);
   });
   const bar = document.createElement('div');
   bar.className = 'card bar';
-  bar.innerHTML = `
-    <div class="actions">
-      <button class="primary" id="save">선택한 시안 PNG 저장</button>
-      <a href="${data.editor}" target="_blank" rel="noopener">편집기로 열기</a>
-      <span class="hint" id="saveMsg"></span>
-    </div>
-    <details><summary>캡션·해시태그 보기</summary><pre>${escapeHtml(data.caption)}\n\n${escapeHtml(data.hashtags.join(' '))}</pre></details>`;
+  bar.innerHTML = `<details><summary>캡션·해시태그 보기</summary><pre>${escapeHtml(data.caption)}\n\n${escapeHtml(data.hashtags.join(' '))}</pre></details>`;
   box.appendChild(bar);
-
-  document.getElementById('save').onclick = async () => {
-    const checked = document.querySelector('input[name=edition]:checked');
-    const message = document.getElementById('saveMsg');
-    message.textContent = '저장 중…';
-    try {
-      const response = await fetch('/api/export', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ runId: data.runId, edition: checked.value }),
-      });
-      const result = await response.json();
-      message.textContent = result.ok ? '저장됨: ' + result.folder : '실패: ' + result.error;
-    } catch (error) {
-      message.textContent = '실패: ' + error.message;
-    }
-  };
 }
 </script>
 </body>
