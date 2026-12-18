@@ -27,6 +27,8 @@
 
 - 표지는 `image`, `image_zoom`, `image_focus_x`, `image_focus_y`, `eyebrow`, `title`과 빈 `body`를 쓴다.
 - 본문은 `title`, `body`, `layout`, `image`를 쓴다. 스타일별 필드는 위 표를 따른다.
+- 정리형(총정리·.ZIP·체크리스트) 본문은 `items`(2~10줄, 한 줄 40자 이내)와 `list_style`(`number` 번호 / `check` 체크)을 쓴다. 목록이 있으면 `body`는 짧은 한 문장이거나 비워도 된다. 네 본문형과 기사형 본문 모두 목록을 지원한다.
+- 표지 상단은 기본으로 표시 이름 텍스트다. 사용자가 로고 파일(`logo`)을 주면 `cover_brand`를 `logo`(로고만) 또는 `logo-text`(로고와 이름)로 정할 수 있다. 로고를 새로 만들거나 바꾸지 않는다.
 - `image`, `logo`, `video`는 feed.json 기준 상대 경로다. 승인된 사진에 `image_approved: true`, 사진 유형에 `image_kind`, 표기에 `image_source`와 `image_credit`를 쓴다. 새 유형 `provided`는 일반 사용자 제공 자료에 적용한다. 보관된 이전 JSON의 `institution`, 사진 유형과 `editorial_variant`도 단일 파이프라인에서 읽는다.
 
 ## 실행과 검수

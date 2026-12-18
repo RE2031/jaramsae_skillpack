@@ -7,11 +7,11 @@ from PIL import Image
 from render import export_video, magazine_issues
 from tempfile import TemporaryDirectory
 
-TEXT_FIELDS = ['.cover-brand', '.cover-eyebrow', 'h1 span:first-child',
+TEXT_FIELDS = ['.cover-brand:not(.has-logo),.cover-brand > span', '.cover-eyebrow', 'h1 span:first-child',
                'h1 span:nth-child(2)', '.cover-credit', '.category', 'h1',
                'p', 'footer span:last-child', '.dialogue-title', '.photo-aside', '.video-subtitle',
                'header span:first-child', '.overlay-brand span', '.issue', '.interview-question span',
-               '.source-quote']
+               '.source-quote', '.item-list']
 MOVABLE_BOXES = {'.dialogue-opening', '.dialogue-reply', '.video-subtitle'}
 
 
@@ -60,7 +60,11 @@ def export(source, out, browser=None, edits=None):
                 slide.evaluate("""(card,{text,image,size,positions})=>{
                     for(const [selector,value] of Object.entries(text)){
                         const node=card.querySelector(selector);
-                        if(node && (selector!=='h1' || !node.children.length))node.textContent=value;
+                        if(node && selector==='.item-list'){
+                            const lines=value.split('\\n').map(line=>line.trim()).filter(Boolean).slice(0,10);
+                            node.classList.toggle('list-long',lines.length>6);
+                            node.replaceChildren(...lines.map(line=>{const li=document.createElement('li');li.textContent=line;return li;}));
+                        }else if(node && (selector!=='h1' || !node.children.length))node.textContent=value;
                     }
                     if(Number.isFinite(size)&&size>=40&&size<=120)
                         card.querySelector('h1').style.setProperty('font-size',size+'px','important');
@@ -81,7 +85,7 @@ def export(source, out, browser=None, edits=None):
                 }""",{'text':text,'image':image,'size':edit.get('size'),'positions':positions})
         page.evaluate("""async()=>{await document.fonts.ready;await Promise.all([...document.images].map(img=>img.decode().catch(()=>{})));}""")
         for i,slide in enumerate(slides.all(),1):
-            issues=slide.evaluate('''el=>{let a=[],r=el.getBoundingClientRect();if(r.width!==1080||r.height!==1350)a.push('size');for(const c of el.querySelectorAll('h1,h1 span,p,header,footer,.cover-brand,.cover-eyebrow,.cover-credit,.category')){if(getComputedStyle(c).display==='none'||!c.getClientRects().length)continue;const b=c.getBoundingClientRect();if(b.bottom>r.bottom+2||b.right>r.right+2||b.left<r.left-2||b.top<r.top-2||c.scrollWidth>c.clientWidth+2&&getComputedStyle(c).display!=='inline')a.push('overflow '+c.tagName)}for(const im of el.querySelectorAll('img'))if(!im.complete||!im.naturalWidth)a.push('image failed');if(el.classList.contains('signature-cover')){const lines=Array.from(el.querySelectorAll('h1>span'));if(lines.length!==2||lines.some(s=>!s.textContent.trim()||s.scrollWidth>s.clientWidth+2))a.push('cover headline')}return a}''')
+            issues=slide.evaluate('''el=>{let a=[],r=el.getBoundingClientRect();if(r.width!==1080||r.height!==1350)a.push('size');for(const c of el.querySelectorAll('h1,h1 span,p,header,footer,.cover-brand,.cover-eyebrow,.cover-credit,.category,.item-list')){if(getComputedStyle(c).display==='none'||!c.getClientRects().length)continue;const b=c.getBoundingClientRect();if(b.bottom>r.bottom+2||b.right>r.right+2||b.left<r.left-2||b.top<r.top-2||c.scrollWidth>c.clientWidth+2&&getComputedStyle(c).display!=='inline')a.push('overflow '+c.tagName)}for(const im of el.querySelectorAll('img'))if(!im.complete||!im.naturalWidth)a.push('image failed');if(el.classList.contains('signature-cover')){const lines=Array.from(el.querySelectorAll('h1>span'));if(lines.length!==2||lines.some(s=>!s.textContent.trim()||s.scrollWidth>s.clientWidth+2))a.push('cover headline')}return a}''')
             issues.extend(magazine_issues(slide))
             if issues:errors.append({'slide':i,'issues':issues})
         if errors:raise ValueError('Resolve layout issues before export: '+json.dumps(errors,ensure_ascii=False))

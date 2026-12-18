@@ -210,6 +210,23 @@
                   "type": "string",
                   "minLength": 1,
                   "maxLength": 110
+                },
+                "items": {
+                  "type": "array",
+                  "description": "Numbered or checked list for summary (총정리/.ZIP) body slides.",
+                  "minItems": 2,
+                  "maxItems": 10,
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
+                  }
+                },
+                "list_style": {
+                  "enum": [
+                    "number",
+                    "check"
+                  ]
                 }
               }
             },
@@ -243,6 +260,14 @@
     "logo": {
       "type": "string",
       "minLength": 1
+    },
+    "cover_brand": {
+      "enum": [
+        "text",
+        "logo",
+        "logo-text"
+      ],
+      "description": "Top of the cover: display name only (default), the supplied logo, or logo with the name."
     },
     "interview_source": {
       "type": "string",

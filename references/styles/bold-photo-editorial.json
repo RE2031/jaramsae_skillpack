@@ -1,7 +1,7 @@
 {
   "name": "bold-photo-editorial",
   "version": "1.1",
-  "purpose": "강렬한 풀블리드 사진과 하단의 대담한 한국어 헤드라인으로 기관의 활동과 메시지를 한눈에 전달하는 고밀도 인스타그램 에디토리얼 스타일",
+  "purpose": "강렬한 풀블리드 사진과 하단의 대담한 한국어 헤드라인으로 계정의 활동과 메시지를 한눈에 전달하는 고밀도 인스타그램 에디토리얼 스타일",
   "reference_principles": "사용자가 제공한 인스타그램 피드 캡처에서 관찰한 일반적인 디자인 원리만 반영한다. 제3자 로고, 고유 카피, 사진, 템플릿을 복제하지 않는다.",
   "mood": [
     "bold",
@@ -33,17 +33,17 @@
     "hierarchy": "brand > eyebrow > dominant headline > supporting sentence > micro credit"
   },
   "photo_direction": [
-    "candid documentary-style childcare activity photography",
-    "the main activity and children's interaction are legible at a glance",
+    "candid documentary-style photography of the post's real subject",
+    "the main subject and any human interaction are legible at a glance",
     "place important faces and activity details in the upper or middle area, keeping the lower third visually calm enough for text",
-    "use natural classroom light, believable materials, realistic hands and age-appropriate proportions",
+    "use natural light, believable materials, realistic hands and proportions",
     "vary shot distance and camera angle across carousel slides while preserving the same graphic language",
     "do not bake text, logos, watermarks or captions into generated photos; HTML/CSS renders all typography"
   ],
   "color_rules": {
     "text": "#FFFFFF",
     "overlay": "rgba(0,0,0,0.72) near the bottom, fading upward",
-    "accent": "use one restrained color from the institution's own brand identity",
+    "accent": "use one restrained color from the account's own brand identity",
     "rule": "prioritize readable contrast over decorative color"
   },
   "carousel_rules": [
@@ -52,7 +52,7 @@
     "vary wide, medium and close-up photography",
     "one key message per slide",
     "keep titles concise enough for 2-3 lines",
-    "supporting copy should add parent-useful context, not repeat the headline",
+    "supporting copy should add reader-useful context, not repeat the headline",
     "the 3x3 profile grid should feel consistent without repeating the exact same image or crop"
   ],
   "avoid": [
@@ -62,8 +62,8 @@
     "multiple competing decorative elements",
     "repeating the same photo or crop",
     "AI-generated gibberish text or fake logos inside images",
-    "unverified developmental or educational claims",
-    "using real children's images without publication and external-processing permission"
+    "unverified effect, developmental or educational claims",
+    "using identifiable people (especially children) without publication and external-processing permission"
   ],
   "accessibility": {
     "mobile_readability": true,
@@ -79,12 +79,12 @@
       1080,
       1350
     ],
-    "brand": "Exact institution name as plain white text only; no logos, icons, symbols, emoji or graphics",
-    "eyebrow": "one activity label, e.g. 오늘의 놀이 기록",
+    "brand": "Exact display name as white text; a user-supplied logo only when cover_brand is logo or logo-text; no invented logos, icons, symbols, emoji or graphics; keep a top gradient for light photos",
+    "eyebrow": "one topic label, e.g. 오늘의 기록",
     "headline": "exactly two explicitly separated bold white lines",
     "supporting_copy": "none; move to subsequent slides or caption",
     "credit": "출처 | actual source; detailed attribution in sources.md",
-    "crop": "full-bleed subject-first zoom-in; face, hands, activity material legible",
+    "crop": "full-bleed subject-first zoom-in; main subject legible",
     "image_zoom_default": 1.15,
     "gradient": "approved reference stops: 0/16/49/59/73/100 percent"
   }

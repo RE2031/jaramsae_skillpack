@@ -1,6 +1,6 @@
 ---
 name: pipeline-execution
-description: 원장의 요청을 콘텐츠 JSON부터 HTML/CSS, 슬라이드별 PNG까지 실제 실행하고 검증한다.
+description: 사용자의 요청을 콘텐츠 JSON부터 HTML/CSS, 슬라이드별 PNG까지 실제 실행하고 검증한다.
 ---
 # pipeline-execution
 

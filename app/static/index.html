@@ -167,7 +167,8 @@ button[aria-pressed=true] { color: var(--accent); background: #f1dcd2; border-co
       <p class="hint" id="preview-card-label">미리 볼 카드</p>
       <div class="card-choices" id="preview-cards" aria-label="미리 보기 카드"></div>
       <p class="hint" id="style-help"></p>
-      <div class="field" data-style="overlay" hidden><label class="lbl" for="logo">본문 로고 (선택)</label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><p class="hint">로고가 비어 있으면 표시 이름을 사용합니다.</p></div>
+      <div class="field"><label class="lbl" for="logo">로고 (선택)</label><input id="logo" type="file" accept="image/png,image/jpeg,image/webp"><p class="hint">오버레이형 본문 상단에 들어갑니다. 비어 있으면 표시 이름을 사용합니다.</p></div>
+      <div class="field"><label class="lbl" for="cover-brand">표지 상단</label><select id="cover-brand"><option value="text" selected>표시 이름만</option><option value="logo">로고만</option><option value="logo-text">로고와 표시 이름</option></select><p class="hint">로고를 고르려면 위에 로고 파일을 넣어 주세요.</p></div>
       <div data-style="interview" hidden>
         <div class="field"><label class="lbl" for="issue">발행호 (선택)</label><input id="issue" type="text" maxlength="30" placeholder="VOL. 01"></div>
         <div class="field"><label class="lbl" for="transcript">인터뷰 원문</label><textarea id="transcript" maxlength="20000"></textarea><p class="hint">인용문 칸에는 원문의 연속된 문장을 그대로 붙여 넣으세요.</p></div>
@@ -248,6 +249,7 @@ SLOT_LABEL.forEach((label, i) => {
         </div>
         ${i === 0 ? `<div class="field"><label class="lbl" for="eyebrow-0">표지 도입 문구</label><input id="eyebrow-0" type="text" maxlength="18"></div>` : `
         <div class="field"><label class="lbl" for="body-${i}">본문 (비우면 사진 설명 사용)</label><textarea id="body-${i}" maxlength="180"></textarea></div>
+        <div class="field"><label class="lbl" for="items-${i}">목록 (선택 · 한 줄에 하나, 최대 10줄)</label><textarea id="items-${i}" rows="4" placeholder="총정리·체크리스트 카드에 써요"></textarea><label class="lbl" for="liststyle-${i}">목록 모양</label><select id="liststyle-${i}"><option value="number">01 02 번호</option><option value="check">체크 표시</option></select></div>
         <div class="field"><label class="lbl" for="aside-${i}">첫 문구에 붙일 한마디 (선택)</label><input id="aside-${i}" type="text" maxlength="48"></div>
         <div class="field"><label class="lbl" for="subtitle-${i}">영상 자막</label><textarea id="subtitle-${i}" maxlength="100"></textarea></div>
         <div class="field"><label class="lbl" for="question-${i}">질문 (선택)</label><input id="question-${i}" type="text" maxlength="100"><label class="lbl" for="quote-${i}">직접 인용 (선택)</label><textarea id="quote-${i}" maxlength="110"></textarea></div>`}
@@ -341,6 +343,9 @@ for (const id of ['cover-preview','body-preview']) {
   box.append(frame);
   new ResizeObserver(() => frame.style.transform = `scale(${box.clientWidth / 1080})`).observe(box);
 }
+function listItems(i) {
+  return $(`items-${i}`).value.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 10);
+}
 function showPreview() {
   const esc = escapeHtml;
   const brand = esc(val('displayName') || '표시 이름');
@@ -358,7 +363,10 @@ function showPreview() {
   const credit = '출처 | 사용자 제공';
   const wrapper = html => '<!doctype html><html lang="ko"><meta charset="utf-8"><link rel="stylesheet" href="/studio-style.css"><body>'+html+'</body></html>';
   const colors = 'style="--primary:#2e332b;--bg:#f6f1e7;--accent:#b4843c"';
-  const cover = wrapper(`<article class="slide preset-bold-photo-editorial signature-cover" ${colors}><div class="art" style="background:#444a43">${photo(0)}</div><div class="cover-brand">${brand}</div><div class="cover-copy"><div class="cover-eyebrow">${esc(val('eyebrow-0') || (val('activity').length <= 18 && val('activity')) || '매거진')}</div><h1><span>${esc(lines[0])}</span><span>${esc(lines[1])}</span></h1></div><div class="cover-credit">${credit}</div></article>`);
+  const coverMode = state.logo ? $('cover-brand').value : 'text';
+  const coverBrand = coverMode === 'text' ? `<div class="cover-brand">${brand}</div>`
+    : `<div class="cover-brand has-logo"><img class="brand-logo" src="${esc(state.logo)}" alt="">${coverMode === 'logo-text' ? `<span>${brand}</span>` : ''}</div>`;
+  const cover = wrapper(`<article class="slide preset-bold-photo-editorial signature-cover" ${colors}><div class="art" style="background:#444a43">${photo(0)}</div>${coverBrand}<div class="cover-copy"><div class="cover-eyebrow">${esc(val('eyebrow-0') || (val('activity').length <= 18 && val('activity')) || '매거진')}</div><h1><span>${esc(lines[0])}</span><span>${esc(lines[1])}</span></h1></div><div class="cover-credit">${credit}</div></article>`);
   const coverFrame = $('cover-preview').firstChild;
   if (coverFrame.srcdoc !== cover) coverFrame.srcdoc = cover;
   const style = state.style;
@@ -373,11 +381,14 @@ function showPreview() {
   const headline = esc(val(`title-${i}`) || (val(`desc-${i}`) ? label : '책방이 고른 한 문장'));
   const body = esc(val(`body-${i}`) || val(`desc-${i}`) || '이 동네에서 읽는 즐거움을 나누는 법을 물었습니다.');
   const topic = '<div class="category">'+label+'</div>';
-  const copy = extra => `<div class="mag-copy">${topic}<h1>${headline}</h1><p>${body}</p>${extra || ''}</div>`;
+  const items = listItems(i);
+  const list = items.length ? `<ol class="item-list list-${$(`liststyle-${i}`).value}${items.length > 6 ? ' list-long' : ''}">${items.map(item => '<li>'+esc(item)+'</li>').join('')}</ol>` : '';
+  const text = (val(`body-${i}`) || !list ? `<p>${body}</p>` : '') + list;
+  const copy = extra => `<div class="mag-copy">${topic}<h1>${headline}</h1>${text}${extra || ''}</div>`;
   let content;
   if (style === 'playful') {
     const aside=val(`aside-${i}`) || (!state.photos[i] && i===2 ? '그게 뭔데…' : '');
-    content=`${art}<div class="mag-copy"><h1 class="dialogue-opening"><strong class="dialogue-title">${headline}</strong><em class="photo-aside">${esc(aside)}</em></h1><p class="dialogue-reply">${body}</p></div>`;
+    content=`${art}<div class="mag-copy"><h1 class="dialogue-opening"><strong class="dialogue-title">${headline}</strong><em class="photo-aside">${esc(aside)}</em></h1>${list ? `<div class="dialogue-reply">${text}</div>` : `<p class="dialogue-reply">${body}</p>`}</div>`;
   }
   if (style === 'overlay') content = art + '<div class="media-shade"></div><div class="overlay-brand">'+(state.logo ? `<img src="${esc(state.logo)}" alt="">` : `<span>${brand}</span>`)+'</div>' + copy();
   if (style === 'video') content = copy() + art + ((!state.photos[i] && i===2) || $(`video-${i}`).files.length ? '<div class="video-subtitle">'+esc(val(`subtitle-${i}`) || val(`title-${i}`) || '영상이 담을 한 문장')+'</div>' : '');
@@ -389,11 +400,11 @@ function showPreview() {
     const qa=(question ? '<div class="interview-question"><b>Q.</b> '+esc(question)+'</div>' : '')
       +(quote ? '<blockquote><b>A.</b> '+esc(quote)+'</blockquote>' : '');
     content='<div class="issue">'+esc(val('issue') || 'VOL. 01')+'</div><div class="section-label">INTERVIEW</div>'+art
-      +`<div class="mag-copy">${qa}${topic}<h1>${headline}</h1><p>${body}</p></div>`;
+      +`<div class="mag-copy">${qa}${topic}<h1>${headline}</h1>${text}</div>`;
   }
   const frame = $('body-preview').firstChild;
   const pageFooter = style === 'playful' ? '' : `<footer><span>0${i+1} / ${String(state.count).padStart(2,'0')}</span><span>${credit}</span></footer>`;
-  const preview = wrapper(`<article class="slide magazine-card magazine-${style}${hasQuote ? ' has-quote' : ''}" ${colors}>${content}${pageFooter}</article>`);
+  const preview = wrapper(`<article class="slide magazine-card magazine-${style}${hasQuote ? ' has-quote' : ''}${list ? ' has-list' : ''}" ${colors}>${content}${pageFooter}</article>`);
   if (frame.srcdoc !== preview) frame.srcdoc = preview;
 }
 $('logo').onchange = async () => {
@@ -548,6 +559,7 @@ async function createDraft() {
       const i = index + 1;
       fields[`title-${i}`] = card.title;
       fields[`body-${i}`] = card.body;
+      if (card.items?.length) fields[`items-${i}`] = card.items.join('\n');
       if (input.style === 'interview') {
         fields[`question-${i}`] = card.question;
         fields[`quote-${i}`] = card.quote;
@@ -586,11 +598,12 @@ async function render(selection) {
         ...common, body:val(`body-${i}`), aside:val(`aside-${i}`),
         video:await readFile(videos[i]), subtitle:val(`subtitle-${i}`),
         question:val(`question-${i}`), quote:val(`quote-${i}`),
+        items:listItems(i), list_style:$(`liststyle-${i}`).value,
       };
     }));
     const data = await postStudio('/api/render', JSON.stringify({
       displayName:val('displayName'),topic:val('activity'),slides,selection,
-      logo:state.logo,issue:val('issue'),interview_source:val('transcript'),caption:val('caption'),
+      logo:state.logo,cover_brand:state.logo ? $('cover-brand').value : 'text',issue:val('issue'),interview_source:val('transcript'),caption:val('caption'),
     }), '스튜디오 서버에서 제작 응답을 받지 못했습니다.');
     showResults(data);
     $('results').scrollIntoView({block:'start'});

@@ -32,7 +32,7 @@ def make(source,out,style=None,export_url=None):
                 dest = stage / f'video-{i}{clip.suffix.lower()}'
                 shutil.copyfile(clip, dest)
                 s['video'] = dest.name
-        if data.get('logo') and 'overlay' in variants:
+        if data.get('logo') and ('overlay' in variants or data.get('cover_brand', 'text') != 'text'):
             logo = media_path(source, data['logo'], {'.png','.jpg','.jpeg','.webp'})
             dest = stage / ('logo' + logo.suffix.lower())
             shutil.copyfile(logo, dest)

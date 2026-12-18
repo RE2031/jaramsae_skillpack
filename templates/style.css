@@ -91,8 +91,8 @@
 .slide.signature-cover{padding:0;gap:0;display:block;position:relative;isolation:isolate;background:#111;color:#fff}
 .signature-cover .art{position:absolute;inset:0;width:100%;height:100%;border-radius:0;z-index:0;overflow:hidden}
 .signature-cover .art img{display:block;width:100%;height:100%;object-fit:cover}
-.signature-cover .art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.24) 0%,transparent 16%,transparent 49%,rgba(0,0,0,.07) 59%,rgba(0,0,0,.48) 73%,rgba(0,0,0,.91) 100%)}
-.signature-cover .cover-brand{position:absolute;z-index:1;top:3%;left:5.5%;right:5.5%;text-align:center;font-size:42px;line-height:1.25;font-weight:900;white-space:nowrap;text-shadow:0 1px 6px #0009}
+.signature-cover .art:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.46) 0%,rgba(0,0,0,.2) 8%,transparent 17%,transparent 49%,rgba(0,0,0,.07) 59%,rgba(0,0,0,.48) 73%,rgba(0,0,0,.91) 100%)}
+.signature-cover .cover-brand{position:absolute;z-index:1;top:3%;left:5.5%;right:5.5%;text-align:center;font-size:42px;line-height:1.25;font-weight:900;white-space:nowrap;text-shadow:0 1px 3px #000b,0 2px 14px #0009}
 .signature-cover .cover-copy{position:absolute;z-index:1;bottom:8.5%;left:5.5%;right:5.5%}
 .signature-cover .cover-eyebrow{font-size:46px;line-height:1.3;font-weight:350;margin-bottom:17px;white-space:nowrap}
 .slide.signature-cover h1{position:relative;z-index:1;margin:0;max-width:none;width:100%;color:#fff;font-family:"Noto Sans CJK KR","Malgun Gothic",sans-serif;font-size:94px;line-height:1.17;font-weight:900;-webkit-text-stroke:.75px white;letter-spacing:-4.5px;text-shadow:none}
@@ -103,11 +103,11 @@
 .slide.signature-cover.edition-modern .cover-copy{left:6.7%;right:6.7%;bottom:9.6%}
 .slide.signature-cover.edition-modern h1{font-size:88px;line-height:1.13;letter-spacing:-5px;font-weight:900}
 .signature-cover.edition-modern .cover-eyebrow{font-size:38px;margin-bottom:22px;letter-spacing:-.5px}
-.signature-cover.edition-modern .art:after{background:linear-gradient(180deg,#0004 0%,transparent 19%,transparent 44%,#0004 65%,#000e 100%)}
+.signature-cover.edition-modern .art:after{background:linear-gradient(180deg,#0007 0%,#0003 9%,transparent 19%,transparent 44%,#0004 65%,#000e 100%)}
 .slide.signature-cover.edition-story .cover-copy{bottom:8.9%;left:6.1%;right:6.1%}
 .slide.signature-cover.edition-story h1{font-size:86px;line-height:1.23;letter-spacing:-3px;font-weight:800}
 .signature-cover.edition-story .cover-eyebrow{font-size:42px;font-weight:350;margin-bottom:16px}
-.signature-cover.edition-story .art:after{background:linear-gradient(180deg,#24180e55 0%,transparent 20%,transparent 46%,#24180e44 65%,#24180ee8 100%)}
+.signature-cover.edition-story .art:after{background:linear-gradient(180deg,#24180e88 0%,#24180e33 9%,transparent 20%,transparent 46%,#24180e44 65%,#24180ee8 100%)}
 .slide.signature-cover.edition-creative .cover-copy{bottom:10%;left:5.5%;right:5.5%}
 .slide.signature-cover.edition-creative h1{font-size:92px;letter-spacing:-5px;line-height:1.12;font-weight:900}
 .signature-cover.edition-creative .cover-eyebrow{font-size:35px;margin-bottom:18px;padding-left:18px;border-left:5px solid var(--accent)}
@@ -211,7 +211,7 @@
 .slide.article-body .art img{display:block;width:100%;height:100%;object-fit:cover}
 .article-body .article-copy{min-height:0;display:flex;flex-direction:column;align-items:flex-start;gap:15px;padding:32px 74px 32px;overflow:hidden}
 .article-body .category{font-size:28px;line-height:1.3;font-weight:600;background:#a55e39;color:white;border-radius:40px;padding:8px 23px;letter-spacing:0}
-.article-body h1{font:700 63px/1.19 "Noto Serif CJK KR","Batang",serif;letter-spacing:-2px;width:100%;white-space:pre-line}
+.article-body h1{font:800 62px/1.19 "Noto Sans CJK KR","Malgun Gothic",sans-serif;letter-spacing:-2.5px;width:100%;white-space:pre-line}
 .article-body p{font:400 35px/1.48 "Noto Sans CJK KR","Malgun Gothic",sans-serif;color:#332b27;width:100%;white-space:pre-line}
 .article-body footer{width:100%;margin-top:auto;padding-top:11px;border-top:1px solid currentColor;font-size:21px;font-weight:400;line-height:1.2;color:#825034;flex-shrink:0}
 .article-body footer span:last-child{font-size:20px}
@@ -228,3 +228,34 @@
 .article-body.edition-creative .category{background:transparent;color:#263b50;padding:0;border-radius:0;letter-spacing:.5px}
 .article-body.edition-creative h1{font:900 66px/1.17 "Noto Sans CJK KR","Malgun Gothic",sans-serif;letter-spacing:-3px}
 .article-body.edition-creative p,.article-body.edition-creative footer{color:#263b50}
+
+/* Optional supplied cover logo; the display name stays the default. */
+.signature-cover .cover-brand.has-logo{display:flex;align-items:center;justify-content:center;gap:18px;height:96px}
+.signature-cover .brand-logo{display:block;max-height:96px;max-width:420px;object-fit:contain;filter:drop-shadow(0 2px 8px #0009)}
+
+/* Summary list (총정리 / .ZIP): numbered or checked items. */
+.item-list{list-style:none;margin:0;padding:0;width:100%;display:grid;gap:12px;font-size:36px;line-height:1.36;font-weight:500;word-break:keep-all;overflow-wrap:anywhere;counter-reset:item}
+.item-list li{position:relative;padding-left:66px;min-height:1.36em}
+.item-list.list-number li{counter-increment:item}
+.item-list.list-number li::before{content:counter(item,decimal-leading-zero);position:absolute;left:0;top:0;font-weight:900;color:var(--accent)}
+.item-list.list-check li::before{content:"";position:absolute;left:2px;top:.2em;width:32px;height:32px;box-sizing:border-box;border:3px solid currentColor;border-radius:8px}
+.item-list.list-check li::after{content:"";position:absolute;left:13px;top:.2em;width:10px;height:21px;border:solid var(--accent);border-width:0 5px 5px 0;transform:rotate(45deg)}
+.item-list.list-long{font-size:31px;gap:7px}
+.item-list.list-long li{padding-left:58px}
+.has-list .mag-copy p,.has-list .article-copy p{font-size:32px}
+.slide.article-body.has-list{grid-template-rows:560px minmax(0,1fr)}
+.slide.article-body.has-list h1{font-size:56px}
+.magazine-overlay.has-list .media-shade{background:linear-gradient(180deg,#05080db8,transparent 18%,#05080d8c 34%,#05080de0 52%,#04080cf7)}
+.magazine-overlay.has-list .mag-copy{max-width:none}
+.magazine-overlay.has-list h1{font-size:70px}
+.magazine-overlay.has-list .item-list.list-number li::before{color:#fff}
+.magazine-overlay.has-list .item-list.list-check li::after{border-color:#fff}
+.magazine-video.has-list .art{top:auto;bottom:118px;height:420px}
+.magazine-video.has-list .video-subtitle{display:none}
+.magazine-video.has-list h1{font-size:62px}
+.magazine-interview.has-list .art{height:300px}
+.magazine-interview.has-list h1{font-size:56px}
+.magazine-playful .dialogue-reply:has(.item-list){padding:16px 24px}
+.magazine-playful .dialogue-reply .item-list{font-size:29px;gap:6px}
+.magazine-playful .dialogue-reply .item-list li{padding-left:50px}
+.article-body.edition-story h1{font-family:"Noto Serif CJK KR","Batang",serif}

@@ -19,16 +19,37 @@ def media_path(src, value, extensions):
 def display_name(data):
     return data.get('display_name') or data.get('institution','')
 
+def item_list(s):
+    items = [item.strip() for item in s.get('items') or [] if item.strip()]
+    if not items:
+        return ''
+    kind = s.get('list_style', 'number')
+    size = ' list-long' if len(items) > 6 else ''
+    return f'<ol class="item-list list-{kind}{size}">' + ''.join(f'<li>{e(item)}</li>' for item in items) + '</ol>'
+
+def body_copy(s):
+    return (f'<p>{e(s["body"])}</p>' if s['body'].strip() or not s.get('items') else '') + item_list(s)
+
+def cover_brand(data, logo):
+    name = e(display_name(data))
+    mode = data.get('cover_brand', 'text')
+    if mode == 'text' or not logo:
+        return f'<div class="cover-brand">{name}</div>'
+    image = f'<img class="brand-logo" src="{e(logo)}" alt="{name}">'
+    return f'<div class="cover-brand has-logo">{image}{"<span>"+name+"</span>" if mode == "logo-text" else ""}</div>'
+
 def magazine_body(data, post, s, art, sid, page, colors, label, platform, logo, clip):
     variant = data['body_style']
     total = len(post['slides']) + int(data.get('body_only', False))
     footer = f'<footer><span>{page:02d} / {total:02d}</span><span>출처 | {platform}</span></footer>'
-    copy = f'<div class="category">{label}</div><h1>{e(s["title"])}</h1><p>{e(s["body"])}</p>'
+    copy = f'<div class="category">{label}</div><h1>{e(s["title"])}</h1>{body_copy(s)}'
     if variant == 'playful':
+        reply = (f'<div class="dialogue-reply">{body_copy(s)}</div>' if s.get('items')
+                 else f'<p class="dialogue-reply">{e(s["body"])}</p>')
         content = (f'<div class="art">{art}</div><div class="mag-copy">'
                    f'<h1 class="dialogue-opening"><strong class="dialogue-title">{e(s["title"])}</strong>'
                    f'<em class="photo-aside">{e(s.get("aside", ""))}</em></h1>'
-                   f'<p class="dialogue-reply">{e(s["body"])}</p></div>')
+                   f'{reply}</div>')
     elif variant == 'interview':
         issue = e(data.get('issue') or f'{display_name(data)} · 01')
         question = f'<div class="interview-question"><b>Q.</b> <span>{e(s["question"])}</span></div>' if s.get('question') else ''
@@ -49,6 +70,7 @@ def magazine_body(data, post, s, art, sid, page, colors, label, platform, logo, 
         else:
             content = f'<div class="art">{art}</div><div class="media-shade"></div>{brand}<div class="mag-copy">{copy}</div>{footer}'
     emphasis = ' has-quote' if variant == 'interview' and s.get('quote') else ''
+    emphasis += ' has-list' if s.get('items') else ''
     return f'<article class="slide magazine-card magazine-{variant} page-{page}{emphasis}" id="{sid}" style="{colors}">{content}</article>'
 
 def build(src,out):
@@ -61,7 +83,7 @@ def build(src,out):
     # Bold photo editorial requires a traceable, approved image on every slide.
     body_style = data.get('body_style')
     notice = ('사진에는 실제 게시물 대상을 촬영하지 않은 예시 이미지가 포함되어 있습니다.' if body_style
-              else '사진은 실제 기관 활동을 촬영한 것이 아닌 예시 이미지입니다.')
+              else '사진은 실제 활동을 촬영한 것이 아닌 예시 이미지입니다.')
     if data.get('style') == 'bold-photo-editorial':
         for post in data['posts']:
             for slide in post['slides']:
@@ -92,10 +114,14 @@ def build(src,out):
             if any(s.get('image_kind') in {'stock','generated'} for s in post['slides']):
                 if notice not in post['caption']: post['caption'] += '\n\n'+notice
             for s in post['slides'][0 if data.get('body_only',False) else 1:]:
-                if not s['body'].strip() or s.get('details'):
-                    raise ValueError('기사형 본문에는 body를 작성하고 details는 비워 주세요.')
+                if not (s['body'].strip() or s.get('items')) or s.get('details'):
+                    raise ValueError('기사형 본문에는 body나 items를 작성하고 details는 비워 주세요.')
     clips = {}
-    logo_source = media_path(src, data['logo'], {'.png','.jpg','.jpeg','.webp'}) if body_style == 'overlay' and data.get('logo') else None
+    brand_mode = data.get('cover_brand', 'text')
+    needs_logo = body_style == 'overlay' or brand_mode != 'text'
+    logo_source = media_path(src, data['logo'], {'.png','.jpg','.jpeg','.webp'}) if needs_logo and data.get('logo') else None
+    if brand_mode != 'text' and not logo_source:
+        raise ValueError('표지에 로고를 넣으려면 logo에 로고 파일 경로를 적어 주세요.')
     for i, post in enumerate(data['posts'], 1):
         for j, s in enumerate(post['slides'], 1):
             interior = j > 1 or data.get('body_only')
@@ -118,7 +144,7 @@ def build(src,out):
         logo = 'assets/brand-logo' + logo_source.suffix.lower()
         shutil.copy(logo_source, edit/logo)
         data['logo'] = logo
-    elif body_style:
+    elif body_style or not needs_logo:
         data.pop('logo', None)
     blocks=[]; covers=[]; captions=[]
     variant=data.get('editorial_variant','signature')
@@ -141,20 +167,20 @@ def build(src,out):
             if data['style'] == 'bold-photo-editorial' and j == 1 and not data.get('body_only',False):
                 lines = ''.join(f'<span>{e(line.strip())}</span>' for line in s['title'].split('\n'))
                 eyebrow = e(s.get('eyebrow',post['category']).strip())
-                platform = 'AI 생성' if s.get('image_kind') == 'generated' else (s.get('image_source') or s.get('image_credit') or '기관 제공')
+                platform = 'AI 생성' if s.get('image_kind') == 'generated' else (s.get('image_source') or s.get('image_credit') or '직접 제공')
                 platform = platform.removeprefix('출처 | ').strip()
                 zoom = s.get('image_zoom',1.15)
                 x = s.get('image_focus_x',50)
                 y = s.get('image_focus_y',50)
                 photo = f'<img src="{e(s["image"],quote=True)}" alt="활동 사진" style="object-position:{x}% {y}%;transform:scale({zoom});transform-origin:{x}% {y}%">'
-                blocks.append(f'<article class="slide preset-bold-photo-editorial signature-cover has-image{edition_class}" id="{sid}" style="{colors}"><div class="art">{photo}</div><div class="cover-brand">{e(display_name(data))}</div><div class="cover-copy"><div class="cover-eyebrow">{eyebrow}</div><h1>{lines}</h1></div><div class="cover-credit">출처 | {e(platform)}</div></article>')
+                blocks.append(f'<article class="slide preset-bold-photo-editorial signature-cover has-image{edition_class}" id="{sid}" style="{colors}"><div class="art">{photo}</div>{cover_brand(data, logo)}<div class="cover-copy"><div class="cover-eyebrow">{eyebrow}</div><h1>{lines}</h1></div><div class="cover-credit">출처 | {e(platform)}</div></article>')
                 continue
             if data['style']=='bold-photo-editorial':
                 page_num=j+int(data.get('body_only',False))
                 page_total=len(post['slides'])+int(data.get('body_only',False))
-                labels={2:'놀이의 시작',3:'아이들이 해본 일',4:'이어진 놀이'}
+                labels={2:'이야기의 시작',3:'이야기 속 한 장면',4:'이야기를 마치며'}
                 label=e(s.get('eyebrow',labels.get(page_num,post['category'])))
-                platform='AI 생성' if s.get('image_kind')=='generated' else (s.get('image_source') or s.get('image_credit') or '기관 제공')
+                platform='AI 생성' if s.get('image_kind')=='generated' else (s.get('image_source') or s.get('image_credit') or '직접 제공')
                 platform=e(platform.removeprefix('출처 | ').strip())
                 if body_style:
                     clip = ''
@@ -165,7 +191,7 @@ def build(src,out):
                         s['video'] = clip
                     blocks.append(magazine_body(data,post,s,art,sid,page_num,colors,label,platform,logo,clip))
                     continue
-                blocks.append(f'<article class="slide article-body edition-{variant} page-{page_num} has-image" id="{sid}" style="{colors}"><div class="art">{art}</div><div class="article-copy"><div class="category">{label}</div><h1>{e(s["title"])}</h1><p>{e(s["body"])}</p><footer><span>{page_num:02d} / {page_total:02d}</span><span>출처 | {platform}</span></footer></div></article>')
+                blocks.append(f'<article class="slide article-body edition-{variant} page-{page_num} has-image{" has-list" if s.get("items") else ""}" id="{sid}" style="{colors}"><div class="art">{art}</div><div class="article-copy"><div class="category">{label}</div><h1>{e(s["title"])}</h1>{body_copy(s)}<footer><span>{page_num:02d} / {page_total:02d}</span><span>출처 | {platform}</span></footer></div></article>')
                 continue
             blocks.append(f'<article class="slide {s["layout"]} preset-{data["style"]}{has_image}" id="{sid}" style="{colors}"><header><span>{e(display_name(data))}</span>{draft}</header><div class="category">{e(post["category"])}</div><h1>{e(s["title"])}</h1><div class="art">{art}</div><p>{e(s["body"])}</p><div class="details">{details}</div><footer><span> {i:02d} · {e(post["category"])}</span><span>{credit or (str(j).zfill(2)+" / "+str(len(post["slides"])).zfill(2))}</span></footer></article>')
     (edit/'index.html').write_text('<!doctype html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body>'+''.join(blocks)+'</body></html>',encoding='utf-8')
@@ -175,7 +201,7 @@ def build(src,out):
     for i,post in enumerate(data['posts'],1):
         for j,s in enumerate(post['slides'],1):
             if s.get('image'):
-                sources.append(f'- {i:02d}-{j:02d}: {s.get("image_credit") or "기관 제공 이미지 (사용 권한 별도 확인)"}')
+                sources.append(f'- {i:02d}-{j:02d}: {s.get("image_credit") or "직접 제공 이미지 (사용 권한 별도 확인)"}')
     (out/'sources.md').write_text('\n'.join(sources)+'\n',encoding='utf-8')
 
 def export_video(slide, clip, output):
@@ -211,7 +237,7 @@ def magazine_issues(slide):
             const opening=card.querySelector('.dialogue-title');
             const reply=card.querySelector('.dialogue-reply');
             if(!opening.textContent.trim()||!reply.textContent.trim())issues.push('첫 문구와 답글을 모두 입력해 주세요');
-            if(copy.bottom>bounds.top+bounds.height*.30)issues.push('상단 사각 문구를 짧게 다듬어 주세요');
+            if(copy.bottom>bounds.top+bounds.height*(card.classList.contains('has-list')?.62:.30))issues.push('상단 사각 문구를 짧게 다듬어 주세요');
         }
         if(card.classList.contains('magazine-video')){
             const frame=card.querySelector('.art').getBoundingClientRect();
@@ -219,7 +245,7 @@ def magazine_issues(slide):
             const subtitle=card.querySelector('.video-subtitle');
             if(subtitle && subtitle.getBoundingClientRect().bottom>footer.top-12)issues.push('자막이 바닥글과 겹칩니다');
         }
-        for(const node of card.querySelectorAll('.mag-copy,.issue,.overlay-brand,.video-subtitle,blockquote')){
+        for(const node of card.querySelectorAll('.mag-copy,.issue,.overlay-brand,.video-subtitle,blockquote,.item-list')){
             const box=node.getBoundingClientRect();
             if(box.top<bounds.top-1||box.bottom>bounds.bottom+1||box.left<bounds.left-1||box.right>bounds.right+1||node.scrollWidth>node.clientWidth+2)
                 issues.push('잘린 본문 요소: '+(node.className||node.tagName));
@@ -243,7 +269,7 @@ def render(out,browser_path):
         page.set_content(source); page.evaluate('document.fonts.ready')
         for slide in page.locator('.slide').all():
             sid=slide.get_attribute('id'); files.append(sid)
-            issues=slide.evaluate('''el=>{const r=el.getBoundingClientRect();let a=[];if(r.width!==1080||r.height!==1350)a.push('wrong size');for(const c of el.querySelectorAll('header,h1,p,footer,.category,.art,.details')){if(getComputedStyle(c).display==='none')continue;let b=c.getBoundingClientRect();if(b.bottom>r.bottom||b.right>r.right||b.left<r.left||b.top<r.top||(!c.classList.contains('art')&&c.scrollWidth>c.clientWidth+2))a.push('overflow '+c.tagName+' '+c.className)}if(el.classList.contains('signature-cover')){let spans=el.querySelectorAll('h1>span');if(spans.length!==2)a.push('cover headline must have two lines');for(const s of spans)if(s.scrollWidth>s.clientWidth+2)a.push('cover headline line overflow');for(const c of el.querySelectorAll('.cover-brand,.cover-eyebrow,.cover-credit'))if(c.scrollWidth>c.clientWidth+2)a.push('cover label overflow');if(el.querySelector('p,.details'))a.push('cover contains body copy');const brand=el.querySelector('.cover-brand');if(!brand||brand.children.length||el.querySelector('svg,.logo,.brand-logo'))a.push('brand must be plain text only')}if(el.classList.contains('article-body')){const art=el.querySelector('.art'),copy=el.querySelector('.article-copy');if(!art||!copy||art.getBoundingClientRect().bottom>copy.getBoundingClientRect().top+1||copy.scrollHeight>copy.clientHeight+2)a.push('article photo/text layout overflow');if(!el.querySelector('p')?.textContent.trim())a.push('article body missing')}for(const im of el.querySelectorAll('img'))if(!im.complete||!im.naturalWidth)a.push('image failed');return a}''')
+            issues=slide.evaluate('''el=>{const r=el.getBoundingClientRect();let a=[];if(r.width!==1080||r.height!==1350)a.push('wrong size');for(const c of el.querySelectorAll('header,h1,p,footer,.category,.art,.details,.item-list')){if(getComputedStyle(c).display==='none')continue;let b=c.getBoundingClientRect();if(b.bottom>r.bottom||b.right>r.right||b.left<r.left||b.top<r.top||(!c.classList.contains('art')&&c.scrollWidth>c.clientWidth+2))a.push('overflow '+c.tagName+' '+c.className)}if(el.classList.contains('signature-cover')){let spans=el.querySelectorAll('h1>span');if(spans.length!==2)a.push('cover headline must have two lines');for(const s of spans)if(s.scrollWidth>s.clientWidth+2)a.push('cover headline line overflow');for(const c of el.querySelectorAll('.cover-brand,.cover-eyebrow,.cover-credit'))if(c.scrollWidth>c.clientWidth+2)a.push('cover label overflow');if(el.querySelector('p,.details'))a.push('cover contains body copy');const brand=el.querySelector('.cover-brand');if(!brand||[...brand.children].some(c=>!c.matches('img.brand-logo,span'))||el.querySelector('svg,.logo'))a.push('brand must be the display name or the supplied logo');const mark=el.querySelector('.brand-logo');if(mark&&(mark.getBoundingClientRect().height>120||mark.getBoundingClientRect().width>460))a.push('cover logo too large')}if(el.classList.contains('article-body')){const art=el.querySelector('.art'),copy=el.querySelector('.article-copy');if(!art||!copy||art.getBoundingClientRect().bottom>copy.getBoundingClientRect().top+1||copy.scrollHeight>copy.clientHeight+2)a.push('article photo/text layout overflow');if(!el.querySelector('p,.item-list')?.textContent.trim())a.push('article body missing')}for(const im of el.querySelectorAll('img'))if(!im.complete||!im.naturalWidth)a.push('image failed');return a}''')
             issues.extend(magazine_issues(slide))
             if issues: errors.append({'slide':sid,'issues':issues})
             slide.screenshot(path=str(png/(sid+'.png')),animations='disabled')
@@ -262,7 +288,7 @@ def render(out,browser_path):
         return f'<a href="{uri}" target="_blank" rel="noopener"><img src="{uri}" alt="{s}" loading="lazy"></a>'
     preview='''<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>인스타그램 피드 미리보기</title><style>*{box-sizing:border-box}body{font-family:Arial,"Malgun Gothic",sans-serif;background:#f5f4f1;color:#292722;max-width:1100px;margin:32px auto;padding:20px}h1{font-size:clamp(26px,4vw,40px)}.note{color:#6b675f}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.grid img{width:100%;height:auto;display:block;box-shadow:0 3px 14px #00000012}@media(max-width:700px){body{margin:12px auto;padding:14px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}</style></head><body><h1>인스타그램 피드 미리보기</h1><p class="note">이미지가 HTML 안에 포함되어 있어 이 파일 하나만 전달해도 미리 볼 수 있습니다. 이미지를 누르면 큰 크기로 열립니다.</p><div class="grid covers">'''+''.join(map(img,covers))+'''</div><h2>전체 슬라이드</h2><div class="grid">'''+''.join(map(img,files))+'''</div></body></html>'''
     (out/'preview.html').write_text(preview,encoding='utf-8')
-    report={'automatic_checks_passed':not errors,'slide_count':len(files),'cover_count':len(covers),'errors':errors,'manual_review_required':['기관 사실 및 연락처','사진 공개 동의 및 외부 전송 권한','한국어 맞춤법','색 대비 및 디자인 완성도','게시 승인']}
+    report={'automatic_checks_passed':not errors,'slide_count':len(files),'cover_count':len(covers),'errors':errors,'manual_review_required':['사실 정보 및 연락처','사진 공개 동의 및 외부 전송 권한','한국어 맞춤법','색 대비 및 디자인 완성도','게시 승인']}
     (out/'review-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
     print(json.dumps(report,ensure_ascii=False)); return not errors
 

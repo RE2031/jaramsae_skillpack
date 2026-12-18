@@ -21,7 +21,8 @@ def text_field(limit, required=True):
 
 
 CARD_FIELDS = {"title": text_field(24), "body": text_field(90),
-               "question": text_field(60, False), "quote": text_field(100, False)}
+               "question": text_field(60, False), "quote": text_field(100, False),
+               "items": {"type": "array", "maxItems": 10, "items": text_field(30)}}
 DRAFT_SCHEMA = {
     "type": "object", "additionalProperties": False,
     "required": ["cover_lines", "eyebrow", "cards", "caption"],
@@ -44,6 +45,7 @@ RULES = """한국어 인스타그램 카드뉴스 초안을 작성한다. 출력
 playful 스타일은 제목과 본문이 사진 속 소재를 중심으로 짧게 주고받게 쓴다. 제목 14자, 본문 38자 이하다.
 interview 스타일은 원문에 연속해서 그대로 나오는 짧은 부분만 quote로 쓴다. 정확한 인용이 없으면 quote를 생략한다.
 다른 스타일은 question과 quote를 생략한다. 캡션은 카드 문장을 반복하지 않고 게시물의 맥락을 정리한다.
+주제가 총정리·체크리스트·추천 모음처럼 여러 항목을 나열하는 내용이면 해당 장에 items를 3~10줄 쓴다. 한 줄 30자 이하, 끝맺음 형태를 맞추고, body는 목록을 소개하는 짧은 한 문장으로 쓴다. 나열형이 아니면 items를 생략한다.
 """
 
 
@@ -100,6 +102,11 @@ def validate_copy(result, style, transcript, schema=DRAFT_SCHEMA):
             raise ValueError('각 장의 제목과 본문을 작성하세요.')
         if style == 'playful' and (len(card['title']) > 14 or len(card['body']) > 38):
             raise ValueError('아기자기 편집형 제목은 14자, 본문은 38자 이하로 작성하세요.')
+        items = [' '.join(item.split()) for item in card.get('items', []) if item.strip()]
+        if len(items) >= 2:
+            card['items'] = items
+        else:
+            card.pop('items', None)
         if style != 'interview':
             card.pop('question', None)
         if style != 'interview' or not card.get('quote', '').strip() or card['quote'] not in transcript:

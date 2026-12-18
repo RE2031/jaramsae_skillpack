@@ -120,8 +120,23 @@ def build_feed(payload, run_dir):
         description = ' '.join((slide.get('description') or '').split())
         captions.append(description)
         user_body = ' '.join((slide.get('body') or '').split())
-        body = '' if index == 0 else (user_body or description)
-        if index > 0 and not body:
+        items = []
+        if index > 0:
+            raw_items = slide.get('items') or []
+            if isinstance(raw_items, str):
+                raw_items = raw_items.splitlines()
+            if not isinstance(raw_items, list) or not all(isinstance(item, str) for item in raw_items):
+                raise ValueError(f'{index + 1}번째 목록을 확인해 주세요.')
+            items = [' '.join(item.split()) for item in raw_items if item.strip()]
+            if len(items) > 10:
+                items = items[:10]
+                warnings.append(f'{index + 1}번째 목록은 10줄까지만 사용했습니다.')
+            if any(len(item) > 40 for item in items):
+                raise ValueError(f'{index + 1}번째 목록은 한 줄에 40자 이내로 써 주세요.')
+            if len(items) == 1:
+                raise ValueError(f'{index + 1}번째 목록은 두 줄 이상 적거나 비워 주세요.')
+        body = '' if index == 0 else (user_body or ('' if items else description))
+        if index > 0 and not body and not items:
             raise ValueError(f'{index + 1}번째 사진의 설명이나 본문을 적어 주세요.')
         if len(body) > 180:
             body = body[:180]
@@ -160,6 +175,9 @@ def build_feed(payload, run_dir):
                 value = (slide.get(field) or '').strip()
                 if value:
                     entry[field] = value
+            if items:
+                entry['items'] = items
+                entry['list_style'] = 'check' if slide.get('list_style') == 'check' else 'number'
             if slide.get('video') and payload.get('selection') in ('all','video'):
                 entry['video'] = f'photos/video-{index + 1:02d}.mp4'
         feed_slides.append(entry)
@@ -183,7 +201,14 @@ def build_feed(payload, run_dir):
             'slides': feed_slides,
         }],
     }
-    if payload.get('logo') and payload.get('selection') in ('all','overlay'):
+    cover_brand = payload.get('cover_brand') or 'text'
+    if cover_brand not in ('text', 'logo', 'logo-text'):
+        raise ValueError('표지 상단 표시 방식을 다시 골라 주세요.')
+    if cover_brand != 'text' and not payload.get('logo'):
+        raise ValueError('표지에 로고를 넣으려면 로고 파일을 골라 주세요.')
+    if cover_brand != 'text':
+        feed['cover_brand'] = cover_brand
+    if payload.get('logo') and (payload.get('selection') in ('all','overlay') or cover_brand != 'text'):
         raw = base64.b64decode(payload['logo'].split(',',1)[-1],validate=True)
         with Image.open(io.BytesIO(raw)) as logo:
             logo.thumbnail((640,640))
